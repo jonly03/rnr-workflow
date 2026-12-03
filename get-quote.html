@@ -255,6 +255,10 @@
       .summary dd { margin: 0; font-weight: 700; color: #fff; word-break: break-word; }
       .summary dd.mono { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .92rem; letter-spacing: .04em; }
 
+      .mail-note { color: var(--muted); font-size: .95rem; margin: 12px 0 0; text-align: center; }
+      .alt-mail { margin-top: 20px; text-align: center; }
+      .alt-mail .mail-list { margin-top: 14px; text-align: left; }
+      .mail-list[hidden] { display: none; }
       .mail-list { display: grid; gap: 12px; margin-top: 6px; }
       .mail-btn {
         display: flex; align-items: center; gap: 14px;
@@ -511,7 +515,7 @@
         <!-- ============ SEND SCREEN ============ -->
         <section class="step-card" id="sendScreen" aria-labelledby="send-h" hidden>
           <h2 class="step-title" id="send-h">Send your request</h2>
-          <p class="step-sub">Pick the email app you use. Your request opens there, filled in and ready — just press send. We reply to the address you send from, with your quote as a PDF.</p>
+          <p class="step-sub">One tap — your own email app opens with the request filled in and ready. Just press send there. We reply to the address you send from, with your quote as a PDF.</p>
 
           <div class="summary">
             <dl>
@@ -526,27 +530,28 @@
             <input type="text" id="custName" autocomplete="name" placeholder="First and last name" />
           </div>
 
-          <div class="mail-list">
-            <a class="mail-btn" id="mailDefault" href="#">
-              <span class="badge badge-mail" aria-hidden="true">✉</span>
-              <span><span class="m-name">Mail app</span><span class="m-sub">Your device’s default email app (Mail, iCloud…)</span></span>
-              <span class="chev" aria-hidden="true">›</span>
-            </a>
-            <a class="mail-btn" id="mailGmail" href="#" target="_blank" rel="noopener">
-              <span class="badge badge-gmail" aria-hidden="true">G</span>
-              <span><span class="m-name">Gmail</span><span class="m-sub">Opens a prefilled Gmail compose</span></span>
-              <span class="chev" aria-hidden="true">›</span>
-            </a>
-            <a class="mail-btn" id="mailOutlook" href="#" target="_blank" rel="noopener">
-              <span class="badge badge-outlook" aria-hidden="true">O</span>
-              <span><span class="m-name">Outlook</span><span class="m-sub">Opens a prefilled Outlook compose</span></span>
-              <span class="chev" aria-hidden="true">›</span>
-            </a>
-            <a class="mail-btn" id="mailYahoo" href="#" target="_blank" rel="noopener">
-              <span class="badge badge-yahoo" aria-hidden="true">Y</span>
-              <span><span class="m-name">Yahoo Mail</span><span class="m-sub">Opens a prefilled Yahoo Mail compose</span></span>
-              <span class="chev" aria-hidden="true">›</span>
-            </a>
+          <a class="btn btn-primary btn-big" id="mailDefault" href="#">Email my request</a>
+          <p class="mail-note">Opens the email app already set up on this device — Apple Mail, Gmail, Outlook, whichever one you use.</p>
+
+          <div class="alt-mail">
+            <button type="button" class="btn btn-outline btn-small" id="altMailToggle" aria-expanded="false" aria-controls="altMailList"><u>Use a different email app</u></button>
+            <div class="mail-list" id="altMailList" hidden>
+              <a class="mail-btn" id="mailGmail" href="#" target="_blank" rel="noopener">
+                <span class="badge badge-gmail" aria-hidden="true">G</span>
+                <span><span class="m-name">Gmail</span><span class="m-sub">Opens a prefilled Gmail compose in your browser</span></span>
+                <span class="chev" aria-hidden="true">›</span>
+              </a>
+              <a class="mail-btn" id="mailOutlook" href="#" target="_blank" rel="noopener">
+                <span class="badge badge-outlook" aria-hidden="true">O</span>
+                <span><span class="m-name">Outlook</span><span class="m-sub">Opens a prefilled Outlook compose in your browser</span></span>
+                <span class="chev" aria-hidden="true">›</span>
+              </a>
+              <a class="mail-btn" id="mailYahoo" href="#" target="_blank" rel="noopener">
+                <span class="badge badge-yahoo" aria-hidden="true">Y</span>
+                <span><span class="m-name">Yahoo Mail</span><span class="m-sub">Opens a prefilled Yahoo Mail compose in your browser</span></span>
+                <span class="chev" aria-hidden="true">›</span>
+              </a>
+            </div>
           </div>
 
           <div class="result" id="result" role="status" aria-live="polite">
@@ -1114,6 +1119,13 @@
           resultSummary.textContent = 'To: ' + SHOP_INBOX + '\nSubject: ' + subject + '\n\n' + body;
         }
         nameInput.addEventListener('input', updateMailLinks);
+        var altMailToggle = document.getElementById('altMailToggle');
+        var altMailList = document.getElementById('altMailList');
+        altMailToggle.addEventListener('click', function () {
+          var open = altMailList.hidden;
+          altMailList.hidden = !open;
+          altMailToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
         ['mailDefault', 'mailGmail', 'mailOutlook', 'mailYahoo'].forEach(function (id) {
           document.getElementById(id).addEventListener('click', function () {
             updateMailLinks();
