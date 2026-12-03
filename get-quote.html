@@ -9,6 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.0.5/dist/tesseract.min.js"></script>
     <style>
       :root {
         color-scheme: dark;
@@ -25,12 +26,17 @@
         --accent-dim: #35317a;
         --red: #d43d2a;
         --dot-pale: #cbd5e1;
+        --glass-hi: #7db4ff;
+        --glass-hi-line: #bcd8ff;
+        --glass-off: #2a3a5f;
+        --car-body: #1b2742;
         --ok-bg: #0e2a1c;
         --ok-line: #2f6b47;
         --ok-ink: #a9dfc0;
         --warn-bg: #33260a;
         --warn-line: #8a6d2b;
         --warn-ink: #f2d58c;
+        --err-ink: #fda4a4;
       }
       * { box-sizing: border-box; }
       html { -webkit-text-size-adjust: 100%; }
@@ -43,8 +49,8 @@
         line-height: 1.5;
       }
       h1, h2 { margin: 0; }
-      button, input, textarea { font: inherit; }
-      button, input, textarea { min-height: 2.75rem; }
+      button, input, select, textarea { font: inherit; }
+      button, input, select { min-height: 2.75rem; }
 
       .wrap { max-width: 680px; margin: 0 auto; padding: 28px 16px 44px; }
 
@@ -72,9 +78,9 @@
         padding: 26px 24px 22px;
       }
       .step-card[hidden] { display: none; }
-      .step-title { font-size: 1.35rem; font-weight: 700; color: #fff; margin-bottom: 20px; }
+      .step-title { font-size: 1.35rem; font-weight: 700; color: #fff; margin-bottom: 8px; }
+      .step-sub { color: var(--muted); font-size: 1rem; margin: 0 0 20px; }
 
-      .row-btns { display: flex; flex-wrap: wrap; gap: 14px; }
       .btn {
         border-radius: 12px; cursor: pointer; font-weight: 700;
         display: inline-flex; align-items: center; justify-content: center; gap: 9px;
@@ -84,8 +90,6 @@
       .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
       .btn-primary:hover:not(:disabled) { background: var(--accent-2); }
       .btn-primary:disabled { background: var(--accent-dim); border-color: var(--accent-dim); color: #a49ee0; cursor: not-allowed; }
-      .btn-white { background: #eef1f6; color: #22304a; border-color: #eef1f6; }
-      .btn-white:hover { background: #ffffff; }
       .btn-outline {
         background: transparent; color: var(--ink);
         border-color: var(--line); font-weight: 600; font-size: 1rem;
@@ -94,35 +98,25 @@
       .btn-outline u { text-underline-offset: 3px; }
       .btn .emoji { font-size: 1.15rem; line-height: 1; }
 
-      .picked { display: none; margin-top: 14px; background: var(--card-2); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
-      .picked.show { display: flex; gap: 14px; align-items: center; }
-      .picked img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); flex: 0 0 auto; }
-      .picked .fname { font-weight: 600; font-size: .95rem; word-break: break-all; }
-      .picked .fsub { color: var(--muted); font-size: .85rem; margin-top: 2px; }
-      .picked .remove { margin-left: auto; background: none; border: 0; color: var(--muted); cursor: pointer; font-weight: 700; padding: 8px; min-height: 2.5rem; }
-      .picked .remove:hover { color: #fff; }
-
-      .hint-box {
-        margin-top: 14px; background: var(--card-2); border: 1px solid var(--line);
-        border-radius: 12px; padding: 13px 15px; color: var(--muted); font-size: .95rem;
-      }
-      .hint-box[hidden] { display: none; }
-
       .note { color: var(--muted); font-size: .98rem; margin: 18px 0 0; }
       .helper { color: var(--muted); font-size: 1rem; margin: 14px 0 0; }
+      .status-line { font-size: .95rem; margin: 12px 0 0; min-height: 1.4em; }
+      .status-line.ok { color: var(--ok-ink); }
+      .status-line.err { color: var(--err-ink); }
+      .status-line.busy { color: var(--warn-ink); }
 
       label.f-label { display: block; font-weight: 700; font-size: 1.02rem; margin: 24px 0 9px; color: var(--ink); }
       label.f-label .dim { color: var(--muted); font-weight: 500; }
-      input[type="text"], input[type="tel"], textarea {
+      input[type="text"], input[type="tel"], select {
         width: 100%; padding: 14px 15px;
         border: 1.5px solid var(--line); border-radius: 12px;
         background: var(--field); color: var(--ink);
       }
-      input[type="text"]:focus, input[type="tel"]:focus, textarea:focus {
+      input[type="text"]:focus, input[type="tel"]:focus, select:focus {
         outline: 2px solid var(--accent-2); outline-offset: 1px; border-color: var(--accent-2);
       }
-      input::placeholder, textarea::placeholder { color: var(--muted-2); }
-      textarea { min-height: 88px; resize: vertical; }
+      input::placeholder { color: var(--muted-2); }
+      select:disabled { color: var(--muted-2); }
       #vin {
         font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
         font-size: 1.08rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
@@ -132,79 +126,166 @@
       .vin-meta { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
       .vin-count { font-size: .82rem; color: var(--muted-2); margin: 6px 0 0; }
 
-      .ymm { display: grid; grid-template-columns: 1fr; gap: 12px; margin-top: 4px; }
-      @media (min-width: 560px) { .ymm { grid-template-columns: 110px 1fr 1fr; } }
-      .ymm .field label { display: block; font-weight: 600; font-size: .9rem; margin: 0 0 6px; color: var(--muted); }
-      .ymm-wrap[hidden] { display: none; }
-
       .step-actions {
         display: flex; align-items: center; gap: 12px; margin-top: 28px;
       }
       .step-actions .spacer { flex: 1; }
-      .skip-link {
-        color: var(--muted); font-size: .92rem; text-decoration: underline; text-underline-offset: 3px;
-        padding: 10px 4px; display: inline-block;
-      }
-      .skip-link:hover { color: var(--ink); }
       .btn-back {
         background: transparent; color: var(--muted); border: 1.5px solid var(--line);
         border-radius: 12px; padding: 12px 20px; font-weight: 600; cursor: pointer; min-height: 3.2rem;
       }
       .btn-back:hover { color: var(--ink); border-color: var(--muted-2); }
       .btn-continue { min-width: 170px; }
+      .btn-big {
+        width: 100%; font-size: 1.25rem; padding: 18px 16px; min-height: 64px; border-radius: 14px;
+      }
 
       /* ---------- Progress ---------- */
       .progress { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 22px; }
       .progress .dot { width: 11px; height: 11px; border-radius: 50%; background: var(--dot-pale); }
       .progress .dot.current { background: var(--red); }
+      .progress .dot.done { background: var(--accent-2); }
       .progress .step-label { color: var(--muted); font-size: .95rem; margin-left: 8px; }
 
-      /* ---------- Step 2 glass options ---------- */
-      fieldset { border: 0; margin: 0; padding: 0; }
-      legend { font-weight: 600; font-size: .95rem; color: var(--muted); margin-bottom: 12px; padding: 0; }
-      .glass-list { display: grid; grid-template-columns: 1fr; gap: 10px; }
-      @media (min-width: 560px) { .glass-list { grid-template-columns: 1fr 1fr; } }
-      .glass-opt { display: block; cursor: pointer; }
-      .glass-opt .pill {
-        display: flex; align-items: center; gap: 10px;
-        min-height: 56px; padding: 13px 15px;
-        border: 1.5px solid var(--line); border-radius: 12px;
-        background: var(--card-2); font-weight: 600; font-size: 1rem; line-height: 1.3; color: var(--ink);
+      /* ---------- Scan card ---------- */
+      .scan-card {
+        border: 2px dashed var(--accent-2);
+        background: var(--card-2);
+        border-radius: 16px;
+        padding: 22px 20px;
+        text-align: center;
       }
-      .glass-opt .pill input[type="radio"] { width: 20px; height: 20px; margin: 0; flex: 0 0 auto; accent-color: var(--accent-2); }
-      .glass-opt:has(input:checked) .pill { background: var(--accent); border-color: var(--accent-2); color: #fff; }
-      .glass-opt:has(input:checked) .pill input[type="radio"] { accent-color: #fff; }
-      .glass-opt:has(input:focus-visible) .pill { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+      .scan-card h3 { margin: 0 0 6px; font-size: 1.2rem; color: #fff; }
+      .scan-card p { margin: 0 0 16px; color: var(--muted); font-size: .98rem; }
+      .scan-card .btn { width: 100%; }
+      .scan-alt { margin-top: 12px; }
 
-      .photo-btn { width: 100%; justify-content: flex-start; margin-top: 4px; }
+      .scanner { margin-top: 16px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #000; }
+      .scanner[hidden] { display: none; }
+      .scanner video { display: block; width: 100%; max-height: 320px; object-fit: cover; background: #000; }
+      .scanner .scan-frame {
+        padding: 10px 14px; background: var(--card-2); color: var(--muted);
+        font-size: .9rem; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+      }
+      .scanner .scan-frame .spacer { flex: 1; }
+      .btn-small { min-height: 2.6rem; padding: 9px 16px; font-size: .95rem; border-radius: 10px; }
 
-      /* ---------- Step 3 / submit ---------- */
+      .hint-box {
+        margin-top: 14px; background: var(--card-2); border: 1px solid var(--line);
+        border-radius: 12px; padding: 13px 15px; color: var(--muted); font-size: .95rem;
+      }
+      .hint-box[hidden] { display: none; }
+
+      /* ---------- Vehicle radio cards (GEICO style) ---------- */
+      .vehicle-choices { display: grid; gap: 12px; margin-top: 18px; }
+      .vehicle-choices[hidden] { display: none; }
+      .veh-opt { display: block; cursor: pointer; }
+      .veh-opt .veh-pill {
+        display: flex; align-items: center; gap: 14px;
+        min-height: 68px; padding: 16px 18px;
+        border: 1.5px solid var(--line); border-radius: 14px;
+        background: var(--card-2); color: var(--ink);
+      }
+      .veh-opt .veh-pill input[type="radio"] { width: 24px; height: 24px; margin: 0; flex: 0 0 auto; accent-color: var(--accent-2); }
+      .veh-opt .veh-name { font-weight: 800; font-size: 1.18rem; letter-spacing: .03em; }
+      .veh-opt .veh-sub { display: block; font-weight: 500; font-size: .88rem; color: var(--muted); letter-spacing: 0; margin-top: 2px; }
+      .veh-opt:has(input:checked) .veh-pill { background: var(--accent); border-color: var(--accent-2); color: #fff; }
+      .veh-opt:has(input:checked) .veh-sub { color: #d9d4ff; }
+      .veh-opt:has(input:checked) .veh-pill input[type="radio"] { accent-color: #fff; }
+      .veh-opt:has(input:focus-visible) .veh-pill { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+
+      /* ---------- YMM dropdowns ---------- */
+      .ymm { display: grid; grid-template-columns: 1fr; gap: 12px; margin-top: 16px; }
+      @media (min-width: 560px) { .ymm { grid-template-columns: 110px 1fr 1fr; } }
+      .ymm .field label { display: block; font-weight: 600; font-size: .9rem; margin: 0 0 6px; color: var(--muted); }
+      .ymm-wrap[hidden] { display: none; }
       .field { margin-bottom: 16px; }
       .field label.f-label { margin-top: 0; }
-      .get-quote {
-        width: 100%; margin-top: 10px;
-        font-size: 1.3rem; padding: 18px 16px; min-height: 64px; border-radius: 14px;
-      }
-      .req-note { font-size: .9rem; color: var(--warn-ink); margin: 0 0 10px; text-align: center; font-weight: 600; }
-      .req-note[hidden] { display: none; }
-      .submit-sub { text-align: center; color: var(--muted); font-size: .9rem; margin: 12px 0 0; }
 
-      /* ---------- Confirmation ---------- */
+      .divider {
+        display: flex; align-items: center; gap: 14px;
+        color: var(--muted-2); font-size: .85rem; font-weight: 600;
+        margin: 26px 0 4px; text-transform: uppercase; letter-spacing: .12em;
+      }
+      .divider::before, .divider::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
+
+      /* ---------- Step 2 glass grid (GEICO style) ---------- */
+      .glass-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      @media (min-width: 560px) { .glass-grid { grid-template-columns: 1fr 1fr 1fr; } }
+      .glass-card { display: block; cursor: pointer; }
+      .glass-card .g-inner {
+        border: 1.5px solid var(--line); border-radius: 14px; background: var(--card-2);
+        padding: 14px 10px 12px; text-align: center; height: 100%;
+        display: flex; flex-direction: column; align-items: center; gap: 8px;
+      }
+      .glass-card svg { width: 100%; max-width: 132px; height: auto; display: block; }
+      .glass-card .g-label { font-weight: 700; font-size: 1rem; color: var(--ink); line-height: 1.25; }
+      .glass-card input[type="radio"] { position: absolute; opacity: 0; width: 1px; height: 1px; }
+      .glass-card:has(input:checked) .g-inner { background: var(--accent); border-color: var(--accent-2); }
+      .glass-card:has(input:checked) .g-label { color: #fff; }
+      .glass-card:has(input:focus-visible) .g-inner { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+
+      .sub-panel {
+        margin-top: 16px; border: 1px solid var(--line); border-radius: 14px;
+        background: var(--card-2); padding: 16px;
+      }
+      .sub-panel[hidden] { display: none; }
+      .sub-panel h3 { margin: 0 0 12px; font-size: 1.02rem; color: #fff; }
+      .sub-list { display: grid; gap: 10px; }
+      .sub-opt { display: block; cursor: pointer; }
+      .sub-opt .pill {
+        display: flex; align-items: center; gap: 10px;
+        min-height: 52px; padding: 12px 15px;
+        border: 1.5px solid var(--line); border-radius: 12px;
+        background: var(--card); font-weight: 600; font-size: 1rem; color: var(--ink);
+      }
+      .sub-opt .pill input[type="radio"] { width: 20px; height: 20px; margin: 0; flex: 0 0 auto; accent-color: var(--accent-2); }
+      .sub-opt:has(input:checked) .pill { background: var(--accent); border-color: var(--accent-2); color: #fff; }
+      .sub-opt:has(input:checked) .pill input[type="radio"] { accent-color: #fff; }
+      .sub-opt:has(input:focus-visible) .pill { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+
+      /* ---------- Send screen ---------- */
+      .summary {
+        background: var(--card-2); border: 1px solid var(--line); border-radius: 14px;
+        padding: 16px 18px; margin-bottom: 20px;
+      }
+      .summary dl { margin: 0; display: grid; gap: 10px; }
+      .summary .row { display: flex; gap: 12px; }
+      .summary dt { color: var(--muted); font-weight: 600; min-width: 74px; }
+      .summary dd { margin: 0; font-weight: 700; color: #fff; word-break: break-word; }
+      .summary dd.mono { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .92rem; letter-spacing: .04em; }
+
+      .mail-list { display: grid; gap: 12px; margin-top: 6px; }
+      .mail-btn {
+        display: flex; align-items: center; gap: 14px;
+        border: 1.5px solid var(--line); border-radius: 14px;
+        background: var(--card-2); color: var(--ink);
+        padding: 15px 18px; min-height: 68px; text-decoration: none; cursor: pointer;
+      }
+      .mail-btn:hover { border-color: var(--muted-2); }
+      .mail-btn .badge {
+        width: 42px; height: 42px; border-radius: 10px; flex: 0 0 auto;
+        display: flex; align-items: center; justify-content: center;
+        font-weight: 800; font-size: 1.15rem; color: #fff;
+      }
+      .badge-mail { background: #475569; }
+      .badge-gmail { background: #c23321; }
+      .badge-outlook { background: #0f5fa8; }
+      .badge-yahoo { background: #5f259f; }
+      .mail-btn .m-name { font-weight: 700; font-size: 1.08rem; display: block; }
+      .mail-btn .m-sub { color: var(--muted); font-size: .88rem; display: block; margin-top: 1px; }
+      .mail-btn .chev { margin-left: auto; color: var(--muted-2); font-size: 1.3rem; }
+
       .result { display: none; margin-top: 20px; border-radius: 16px; padding: 20px 22px; background: var(--ok-bg); border: 1px solid var(--ok-line); color: var(--ok-ink); }
       .result.show { display: block; }
       .result h3 { font-size: 1.1rem; margin: 0 0 6px; color: #d9f5e4; }
       .result p { margin: 6px 0; }
-      .result .attach-callout {
-        background: var(--warn-bg); border: 1px solid var(--warn-line); color: var(--warn-ink);
-        border-radius: 10px; padding: 12px 14px; font-weight: 600; margin: 12px 0;
-      }
       .result pre {
         white-space: pre-wrap; word-break: break-word; margin: 12px 0 4px;
         background: var(--field); color: var(--ink);
         border: 1px solid var(--line); border-radius: 10px; padding: 13px 15px;
         font-size: .88rem; line-height: 1.55;
       }
-      .result .again { display: inline-block; margin-top: 10px; font-weight: 700; padding: 10px 6px; color: #a9dfc0; }
 
       footer { margin-top: 34px; text-align: center; color: var(--muted); font-size: .9rem; }
       footer a { color: #b9c9e6; display: inline-block; padding: 8px 4px; }
@@ -215,68 +296,97 @@
       <header class="hero">
         <p class="brandline">R&amp;R Finest Auto Glass</p>
         <h1>How can we service your auto glass?</h1>
-        <p>Tell us about your car and the glass it needs — we’ll email you an exact quote. No account, no payment due now.</p>
+        <p>Two quick steps — tell us your vehicle and the glass it needs, then send the request from your own email app. We reply with an exact quote. No account, no payment due now.</p>
       </header>
 
       <form id="intake" novalidate>
         <!-- ============ STEP 1 ============ -->
         <section class="step-card" id="step1" aria-labelledby="step1-h">
-          <h2 class="step-title" id="step1-h">Your vehicle</h2>
+          <h2 class="step-title" id="step1-h">Which vehicle is it?</h2>
+          <p class="step-sub">Scan the VIN on the driver’s door jamb sticker — we decode it on the spot, so no photos are needed.</p>
 
-          <div class="row-btns">
-            <button type="button" class="btn btn-primary" id="scanBtn"><span class="emoji" aria-hidden="true">📷</span> Start VIN scan</button>
-            <button type="button" class="btn btn-white" id="photoBtn"><span class="emoji" aria-hidden="true">🖼️</span> Use a photo of the sticker</button>
-          </div>
-          <input type="file" id="vinPhotoCamera" accept="image/*" capture="environment" hidden />
-          <input type="file" id="vinPhotoLibrary" accept="image/*" hidden />
-
-          <div class="picked" id="vinPicked">
-            <img id="vinThumb" alt="Preview of the VIN photo you selected" />
-            <div>
-              <div class="fname" id="vinFileName"></div>
-              <div class="fsub">This photo stays on your phone — you’ll attach it in your email app at the end.</div>
+          <div class="scan-card">
+            <h3>📷 Scan VIN</h3>
+            <p>Point your camera at the barcode on the door jamb sticker. The scan happens on your phone — nothing is uploaded or saved.</p>
+            <button type="button" class="btn btn-primary" id="scanBtn">Start VIN scan</button>
+            <div class="scan-alt">
+              <button type="button" class="btn btn-outline btn-small" id="photoReadBtn">Use a photo of the sticker instead</button>
+              <input type="file" id="vinPhotoRead" accept="image/*" capture="environment" hidden />
             </div>
-            <button type="button" class="remove" id="vinRemove" aria-label="Remove the selected VIN photo">✕</button>
           </div>
 
-          <div style="margin-top:16px;">
-            <button type="button" class="btn btn-outline" id="stickerBtn" aria-expanded="false"><u>Where’s the sticker?</u></button>
+          <div class="scanner" id="scanner" hidden>
+            <video id="scanVideo" playsinline muted></video>
+            <div class="scan-frame">
+              <span id="scanStatus">Starting camera…</span>
+              <span class="spacer"></span>
+              <button type="button" class="btn btn-outline btn-small" id="scanStopBtn">Stop</button>
+            </div>
+          </div>
+          <p class="status-line" id="scanMsg" aria-live="polite"></p>
+
+          <div style="margin-top:10px;">
+            <button type="button" class="btn btn-outline btn-small" id="stickerBtn" aria-expanded="false"><u>Where’s the sticker?</u></button>
           </div>
           <div class="hint-box" id="stickerHint" hidden>
-            Look for the sticker on the <strong>driver’s door jamb</strong> — open the driver’s door and check the frame where the door latches. Or use the metal plate at the <strong>base of the windshield on the driver’s side</strong>, visible through the glass from outside.
+            Open the driver’s door and look at the frame where the door latches — the sticker there carries your VIN and its barcode. The same VIN is also on the metal plate at the <strong>base of the windshield on the driver’s side</strong>, visible through the glass from outside.
           </div>
 
-          <p class="note">The scan happens on your phone — no photo is uploaded or saved.</p>
+          <!-- Decoded vehicle / Other vehicle radio cards -->
+          <div class="vehicle-choices" id="vehicleChoices" hidden>
+            <label class="veh-opt" id="decodedOpt">
+              <span class="veh-pill">
+                <input type="radio" name="vehicleChoice" value="decoded" />
+                <span>
+                  <span class="veh-name" id="decodedName">—</span>
+                  <span class="veh-sub" id="decodedSub"></span>
+                </span>
+              </span>
+            </label>
+            <label class="veh-opt">
+              <span class="veh-pill">
+                <input type="radio" name="vehicleChoice" value="other" />
+                <span>
+                  <span class="veh-name" style="font-weight:700;">Other vehicle</span>
+                  <span class="veh-sub">Pick the year, make and model below instead.</span>
+                </span>
+              </span>
+            </label>
+          </div>
 
-          <label class="f-label" for="vin">VIN <span class="dim">(or type it)</span></label>
-          <input type="text" id="vin" name="vin" maxlength="17" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="17 CHARACTERS — ON THE DASH BY THE WINDSHIELD…" />
+          <div class="divider">or type it</div>
+
+          <label class="f-label" for="vin">VIN <span class="dim">(17 characters)</span></label>
+          <input type="text" id="vin" name="vin" maxlength="17" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="17 CHARACTERS — ON THE DOOR JAMB STICKER…" />
           <div class="vin-meta">
-            <p class="helper" style="margin-top:10px;">Your VIN is the fastest way to get your glass right.</p>
+            <p class="helper" style="margin-top:10px;">Your VIN is the fastest way to get your glass right — we decode it as soon as it’s complete.</p>
             <p class="vin-count" id="vinCount"></p>
           </div>
+          <p class="status-line" id="vinMsg" aria-live="polite"></p>
 
-          <div style="margin-top:18px;">
-            <button type="button" class="btn btn-outline" id="noVinBtn" aria-expanded="false"><u>I don’t have the VIN</u></button>
+          <div style="margin-top:14px;">
+            <button type="button" class="btn btn-outline btn-small" id="noVinBtn" aria-expanded="false"><u>I don’t have the VIN</u></button>
           </div>
           <div class="ymm-wrap" id="ymmWrap" hidden>
-            <div class="ymm" style="margin-top:16px;">
+            <div class="ymm">
               <div class="field">
                 <label for="ymmYear">Year</label>
-                <input type="text" id="ymmYear" inputmode="numeric" maxlength="4" placeholder="2019" />
+                <select id="ymmYear"><option value="">Year…</option></select>
               </div>
               <div class="field">
                 <label for="ymmMake">Make</label>
-                <input type="text" id="ymmMake" placeholder="Toyota" />
+                <select id="ymmMake"><option value="">Make…</option></select>
               </div>
               <div class="field">
                 <label for="ymmModel">Model</label>
-                <input type="text" id="ymmModel" placeholder="RAV4" />
+                <select id="ymmModel" disabled><option value="">Model…</option></select>
+                <input type="text" id="ymmModelText" placeholder="Model" hidden style="margin-top:0;" />
               </div>
             </div>
+            <p class="status-line" id="ymmMsg" aria-live="polite"></p>
           </div>
 
           <div class="step-actions">
-            <a class="skip-link" href="#" id="skipVin" hidden>Continue without it</a>
             <span class="spacer"></span>
             <button type="button" class="btn btn-primary btn-continue" id="continue1" disabled>Continue</button>
           </div>
@@ -284,37 +394,111 @@
 
         <!-- ============ STEP 2 ============ -->
         <section class="step-card" id="step2" aria-labelledby="step2-h" hidden>
-          <h2 class="step-title" id="step2-h">What glass does it need?</h2>
+          <h2 class="step-title" id="step2-h">What glass part do you need?</h2>
+          <p class="step-sub">Tap the one piece of glass. The part you need is highlighted in blue.</p>
 
-          <fieldset>
-            <legend>Pick the one piece of glass. Not sure? Choose “Other” and describe it in the notes.</legend>
-            <div class="glass-list" id="glassList">
-              <label class="glass-opt"><span class="pill"><input type="radio" name="glass" value="Windshield" />Windshield</span></label>
-              <label class="glass-opt"><span class="pill"><input type="radio" name="glass" value="Back glass" />Back glass</span></label>
-              <label class="glass-opt"><span class="pill"><input type="radio" name="glass" value="Front driver door" />Front driver door</span></label>
-              <label class="glass-opt"><span class="pill"><input type="radio" name="glass" value="Front passenger door" />Front passenger door</span></label>
-              <label class="glass-opt"><span class="pill"><input type="radio" name="glass" value="Rear driver door" />Rear driver door</span></label>
-              <label class="glass-opt"><span class="pill"><input type="radio" name="glass" value="Rear passenger door" />Rear passenger door</span></label>
-              <label class="glass-opt"><span class="pill"><input type="radio" name="glass" value="Quarter glass" />Quarter glass</span></label>
-              <label class="glass-opt"><span class="pill"><input type="radio" name="glass" value="Other" />Other</span></label>
-            </div>
-          </fieldset>
+          <div class="glass-grid" id="glassGrid">
+            <label class="glass-card">
+              <input type="radio" name="glassMain" value="Windshield" />
+              <span class="g-inner">
+                <svg viewBox="0 0 120 84" role="img" aria-label="Front of a car with the windshield highlighted">
+                  <rect x="12" y="34" width="96" height="34" rx="10" fill="#1b2742" stroke="#3b4c74" stroke-width="2"/>
+                  <polygon points="32,36 42,16 78,16 88,36" fill="#2a3a5f" stroke="#3b4c74" stroke-width="2"/>
+                  <polygon points="37,33 45,20 75,20 83,33" fill="#7db4ff" stroke="#bcd8ff" stroke-width="1.5"/>
+                  <rect x="18" y="46" width="16" height="7" rx="3" fill="#3b4c74"/>
+                  <rect x="86" y="46" width="16" height="7" rx="3" fill="#3b4c74"/>
+                  <rect x="22" y="66" width="14" height="8" rx="3" fill="#0b1326"/>
+                  <rect x="84" y="66" width="14" height="8" rx="3" fill="#0b1326"/>
+                </svg>
+                <span class="g-label">Windshield</span>
+              </span>
+            </label>
 
-          <label class="f-label" for="damageBtn">Damage photo <span class="dim">(optional)</span></label>
-          <button type="button" class="btn btn-outline photo-btn" id="damageBtn"><span class="emoji" aria-hidden="true">📷</span> Add a photo of the damage — optional</button>
-          <input type="file" id="damagePhoto" accept="image/*" hidden />
-          <div class="picked" id="damagePicked">
-            <img id="damageThumb" alt="Preview of the damage photo you selected" />
-            <div>
-              <div class="fname" id="damageFileName"></div>
-              <div class="fsub">You’ll attach it in your email app at the end.</div>
-            </div>
-            <button type="button" class="remove" id="damageRemove" aria-label="Remove the selected damage photo">✕</button>
+            <label class="glass-card">
+              <input type="radio" name="glassMain" value="Back glass" />
+              <span class="g-inner">
+                <svg viewBox="0 0 120 84" role="img" aria-label="Rear of a car with the back glass highlighted">
+                  <rect x="12" y="34" width="96" height="34" rx="10" fill="#1b2742" stroke="#3b4c74" stroke-width="2"/>
+                  <polygon points="32,36 42,16 78,16 88,36" fill="#2a3a5f" stroke="#3b4c74" stroke-width="2"/>
+                  <polygon points="38,33 46,21 74,21 82,33" fill="#7db4ff" stroke="#bcd8ff" stroke-width="1.5"/>
+                  <rect x="18" y="44" width="15" height="7" rx="3" fill="#5b2333"/>
+                  <rect x="87" y="44" width="15" height="7" rx="3" fill="#5b2333"/>
+                  <rect x="48" y="52" width="24" height="9" rx="3" fill="#3b4c74"/>
+                  <rect x="22" y="66" width="14" height="8" rx="3" fill="#0b1326"/>
+                  <rect x="84" y="66" width="14" height="8" rx="3" fill="#0b1326"/>
+                </svg>
+                <span class="g-label">Back Glass</span>
+              </span>
+            </label>
+
+            <label class="glass-card">
+              <input type="radio" name="glassMain" value="Sunroof / Moonroof" />
+              <span class="g-inner">
+                <svg viewBox="0 0 120 84" role="img" aria-label="Top of a car with the sunroof highlighted">
+                  <rect x="36" y="4" width="48" height="76" rx="17" fill="#1b2742" stroke="#3b4c74" stroke-width="2"/>
+                  <polygon points="44,10 76,10 72,22 48,22" fill="#2a3a5f" stroke="#3b4c74" stroke-width="1.5"/>
+                  <rect x="47" y="28" width="26" height="20" rx="4" fill="#7db4ff" stroke="#bcd8ff" stroke-width="1.5"/>
+                  <polygon points="48,62 72,62 76,74 44,74" fill="#2a3a5f" stroke="#3b4c74" stroke-width="1.5"/>
+                </svg>
+                <span class="g-label">Sunroof / Moonroof</span>
+              </span>
+            </label>
+
+            <label class="glass-card">
+              <input type="radio" name="glassMain" value="Driver Side" />
+              <span class="g-inner">
+                <svg viewBox="0 0 120 84" role="img" aria-label="Side of a car, driver side windows highlighted">
+                  <path d="M8 62 L14 40 Q16 32 30 29 L52 14 Q56 11 64 11 L84 12 Q92 12 98 22 L106 36 Q112 40 112 48 L112 62 Z" fill="#1b2742" stroke="#3b4c74" stroke-width="2"/>
+                  <polygon points="34,28 54,16 62,16 62,28" fill="#7db4ff" stroke="#bcd8ff" stroke-width="1.2"/>
+                  <polygon points="65,16 82,17 94,27 65,28" fill="#7db4ff" stroke="#bcd8ff" stroke-width="1.2"/>
+                  <circle cx="34" cy="63" r="10" fill="#0b1326" stroke="#3b4c74" stroke-width="2"/>
+                  <circle cx="90" cy="63" r="10" fill="#0b1326" stroke="#3b4c74" stroke-width="2"/>
+                  <rect x="66" y="34" width="9" height="3.5" rx="1.75" fill="#3b4c74"/>
+                </svg>
+                <span class="g-label">Driver Side</span>
+              </span>
+            </label>
+
+            <label class="glass-card">
+              <input type="radio" name="glassMain" value="Passenger Side" />
+              <span class="g-inner">
+                <svg viewBox="0 0 120 84" role="img" aria-label="Side of a car, passenger side windows highlighted">
+                  <g transform="translate(120,0) scale(-1,1)">
+                    <path d="M8 62 L14 40 Q16 32 30 29 L52 14 Q56 11 64 11 L84 12 Q92 12 98 22 L106 36 Q112 40 112 48 L112 62 Z" fill="#1b2742" stroke="#3b4c74" stroke-width="2"/>
+                    <polygon points="34,28 54,16 62,16 62,28" fill="#7db4ff" stroke="#bcd8ff" stroke-width="1.2"/>
+                    <polygon points="65,16 82,17 94,27 65,28" fill="#7db4ff" stroke="#bcd8ff" stroke-width="1.2"/>
+                    <circle cx="34" cy="63" r="10" fill="#0b1326" stroke="#3b4c74" stroke-width="2"/>
+                    <circle cx="90" cy="63" r="10" fill="#0b1326" stroke="#3b4c74" stroke-width="2"/>
+                    <rect x="66" y="34" width="9" height="3.5" rx="1.75" fill="#3b4c74"/>
+                  </g>
+                </svg>
+                <span class="g-label">Passenger Side</span>
+              </span>
+            </label>
+
+            <label class="glass-card">
+              <input type="radio" name="glassMain" value="Other" />
+              <span class="g-inner">
+                <svg viewBox="0 0 120 84" role="img" aria-label="Side of a car with a question mark">
+                  <path d="M8 62 L14 40 Q16 32 30 29 L52 14 Q56 11 64 11 L84 12 Q92 12 98 22 L106 36 Q112 40 112 48 L112 62 Z" fill="#1b2742" stroke="#3b4c74" stroke-width="2"/>
+                  <polygon points="34,28 54,16 62,16 62,28" fill="#2a3a5f" stroke="#3b4c74" stroke-width="1.2"/>
+                  <polygon points="65,16 82,17 94,27 65,28" fill="#2a3a5f" stroke="#3b4c74" stroke-width="1.2"/>
+                  <circle cx="34" cy="63" r="10" fill="#0b1326" stroke="#3b4c74" stroke-width="2"/>
+                  <circle cx="90" cy="63" r="10" fill="#0b1326" stroke="#3b4c74" stroke-width="2"/>
+                  <text x="60" y="52" text-anchor="middle" font-size="24" font-weight="800" fill="#94a3c0" font-family="Inter, sans-serif">?</text>
+                </svg>
+                <span class="g-label">Other</span>
+              </span>
+            </label>
           </div>
 
-          <div class="field" style="margin-top:22px;">
-            <label class="f-label" for="notes" style="margin-top:0;">Notes <span class="dim">(optional — anything we should know)</span></label>
-            <textarea id="notes" placeholder="e.g. Crack spreading from the passenger side, car is in a driveway"></textarea>
+          <div class="sub-panel" id="subPanel" hidden>
+            <h3 id="subTitle">Which glass on that side?</h3>
+            <div class="sub-list">
+              <label class="sub-opt"><span class="pill"><input type="radio" name="glassSub" value="Front door glass" />Front door glass</span></label>
+              <label class="sub-opt"><span class="pill"><input type="radio" name="glassSub" value="Rear door glass" />Rear door glass</span></label>
+              <label class="sub-opt"><span class="pill"><input type="radio" name="glassSub" value="Quarter glass" />Quarter glass</span></label>
+            </div>
           </div>
 
           <div class="step-actions">
@@ -324,29 +508,55 @@
           </div>
         </section>
 
-        <!-- ============ STEP 3 ============ -->
-        <section class="step-card" id="step3" aria-labelledby="step3-h" hidden>
-          <h2 class="step-title" id="step3-h">Where to reach you</h2>
+        <!-- ============ SEND SCREEN ============ -->
+        <section class="step-card" id="sendScreen" aria-labelledby="send-h" hidden>
+          <h2 class="step-title" id="send-h">Send your request</h2>
+          <p class="step-sub">Pick the email app you use. Your request opens there, filled in and ready — just press send. We reply to the address you send from, with your quote as a PDF.</p>
+
+          <div class="summary">
+            <dl>
+              <div class="row"><dt>Vehicle</dt><dd id="sumVehicle">—</dd></div>
+              <div class="row"><dt>Glass</dt><dd id="sumGlass">—</dd></div>
+              <div class="row"><dt>VIN</dt><dd class="mono" id="sumVin">—</dd></div>
+            </dl>
+          </div>
 
           <div class="field">
-            <label class="f-label" for="custName">Your name *</label>
+            <label class="f-label" for="custName">Your name <span class="dim">(optional — or type it in the email)</span></label>
             <input type="text" id="custName" autocomplete="name" placeholder="First and last name" />
           </div>
-          <div class="field">
-            <label class="f-label" for="custPhone">Phone <span class="dim">(optional)</span></label>
-            <input type="tel" id="custPhone" autocomplete="tel" placeholder="617-555-0123" />
-          </div>
-          <div class="field">
-            <label class="f-label" for="custLocation">Service location <span class="dim">(optional — where the car will be)</span></label>
-            <input type="text" id="custLocation" placeholder="e.g. Roxbury, or a street address" />
+
+          <div class="mail-list">
+            <a class="mail-btn" id="mailDefault" href="#">
+              <span class="badge badge-mail" aria-hidden="true">✉</span>
+              <span><span class="m-name">Mail app</span><span class="m-sub">Your device’s default email app (Mail, iCloud…)</span></span>
+              <span class="chev" aria-hidden="true">›</span>
+            </a>
+            <a class="mail-btn" id="mailGmail" href="#" target="_blank" rel="noopener">
+              <span class="badge badge-gmail" aria-hidden="true">G</span>
+              <span><span class="m-name">Gmail</span><span class="m-sub">Opens a prefilled Gmail compose</span></span>
+              <span class="chev" aria-hidden="true">›</span>
+            </a>
+            <a class="mail-btn" id="mailOutlook" href="#" target="_blank" rel="noopener">
+              <span class="badge badge-outlook" aria-hidden="true">O</span>
+              <span><span class="m-name">Outlook</span><span class="m-sub">Opens a prefilled Outlook compose</span></span>
+              <span class="chev" aria-hidden="true">›</span>
+            </a>
+            <a class="mail-btn" id="mailYahoo" href="#" target="_blank" rel="noopener">
+              <span class="badge badge-yahoo" aria-hidden="true">Y</span>
+              <span><span class="m-name">Yahoo Mail</span><span class="m-sub">Opens a prefilled Yahoo Mail compose</span></span>
+              <span class="chev" aria-hidden="true">›</span>
+            </a>
           </div>
 
-          <p class="req-note" id="reqNote" hidden>Add your name to continue.</p>
-          <button type="submit" class="btn btn-primary get-quote" id="getQuote" disabled>Get Quote</button>
-          <p class="submit-sub">Opens your email app with the request filled in — nothing is sent until you press send there. We reply with your quote as a PDF in the same thread.</p>
+          <div class="result" id="result" role="status" aria-live="polite">
+            <h3>Your email app is opening…</h3>
+            <p>Everything below is already filled in. Just press send there and we’ll take it from there.</p>
+            <pre id="resultSummary"></pre>
+          </div>
 
           <div class="step-actions">
-            <button type="button" class="btn-back" id="back3">Back</button>
+            <button type="button" class="btn-back" id="backSend">Back</button>
             <span class="spacer"></span>
           </div>
         </section>
@@ -354,18 +564,7 @@
         <div class="progress" aria-live="polite">
           <span class="dot current" id="dot1"></span>
           <span class="dot" id="dot2"></span>
-          <span class="dot" id="dot3"></span>
-          <span class="step-label" id="stepLabel">Step 1 of 3</span>
-        </div>
-
-        <div class="result" id="result" role="status" aria-live="polite">
-          <h3>Your email app is opening…</h3>
-          <div class="attach-callout" id="attachCallout" hidden>
-            Please attach the photo you selected in your email app before you press send — a web page can’t attach it for you.
-          </div>
-          <p>Everything below is already filled in. Just press send in your email app and we’ll take it from there.</p>
-          <pre id="resultSummary"></pre>
-          <a class="again" href="#" id="openAgain">Email app didn’t open? Tap here to try again</a>
+          <span class="step-label" id="stepLabel">Step 1 of 2</span>
         </div>
       </form>
 
@@ -379,110 +578,335 @@
       (function () {
         'use strict';
 
-        // TESTING mailbox. For production, change this one line to rrsfinest1@gmail.com.
+        // ============================================================
+        // SHOP_INBOX — the inbox quote requests are sent to.
+        // TESTING mailbox. For production, change this one line to
+        // rrsfinest1@gmail.com.
+        // ============================================================
         var SHOP_INBOX = 'rrsdevtesting@gmail.com';
-        var SUBJECT = 'GLASS QUOTE REQUEST';
+
+        var VPIC = 'https://vpic.nhtsa.dot.gov/api/vehicles/';
 
         var form = document.getElementById('intake');
         var vinInput = document.getElementById('vin');
         var vinCount = document.getElementById('vinCount');
+        var vinMsg = document.getElementById('vinMsg');
+        var scanMsg = document.getElementById('scanMsg');
+        var vehicleChoices = document.getElementById('vehicleChoices');
+        var decodedName = document.getElementById('decodedName');
+        var decodedSub = document.getElementById('decodedSub');
         var ymmYear = document.getElementById('ymmYear');
         var ymmMake = document.getElementById('ymmMake');
         var ymmModel = document.getElementById('ymmModel');
+        var ymmModelText = document.getElementById('ymmModelText');
+        var ymmMsg = document.getElementById('ymmMsg');
+        var ymmWrap = document.getElementById('ymmWrap');
+        var subPanel = document.getElementById('subPanel');
+        var subTitle = document.getElementById('subTitle');
         var nameInput = document.getElementById('custName');
-        var phoneInput = document.getElementById('custPhone');
-        var locInput = document.getElementById('custLocation');
-        var notesInput = document.getElementById('notes');
-        var submitBtn = document.getElementById('getQuote');
-        var reqNote = document.getElementById('reqNote');
         var result = document.getElementById('result');
         var resultSummary = document.getElementById('resultSummary');
-        var attachCallout = document.getElementById('attachCallout');
-        var openAgain = document.getElementById('openAgain');
 
-        var lastMailto = '';
+        // ---------- State ----------
+        var decoded = null;        // { vin, display, plain, sub }
+        var decodedForVin = '';    // VIN the current decode belongs to
+        var decodeTimer = null;
+        var scanStream = null;
+        var scanTimer = null;
+        var scanning = false;
 
         // ---------- Wizard navigation ----------
-        var currentStep = 1;
-        var sections = [null, document.getElementById('step1'), document.getElementById('step2'), document.getElementById('step3')];
-        var dots = [null, document.getElementById('dot1'), document.getElementById('dot2'), document.getElementById('dot3')];
+        var sections = { 1: document.getElementById('step1'), 2: document.getElementById('step2'), 3: document.getElementById('sendScreen') };
+        var dots = [null, document.getElementById('dot1'), document.getElementById('dot2')];
         var stepLabel = document.getElementById('stepLabel');
 
         function showStep(n) {
-          currentStep = n;
-          for (var i = 1; i <= 3; i++) {
-            sections[i].hidden = i !== n;
-            dots[i].classList.toggle('current', i === n);
+          for (var i = 1; i <= 3; i++) sections[i].hidden = i !== n;
+          if (n === 1) {
+            dots[1].className = 'dot current'; dots[2].className = 'dot';
+            stepLabel.textContent = 'Step 1 of 2';
+          } else if (n === 2) {
+            dots[1].className = 'dot done'; dots[2].className = 'dot current';
+            stepLabel.textContent = 'Step 2 of 2';
+          } else {
+            dots[1].className = 'dot done'; dots[2].className = 'dot done';
+            stepLabel.textContent = 'Ready to send';
+            buildSendScreen();
           }
-          stepLabel.textContent = 'Step ' + n + ' of 3';
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
-        document.getElementById('continue1').addEventListener('click', function () { showStep(2); });
-        document.getElementById('skipVin').addEventListener('click', function (e) { e.preventDefault(); showStep(2); });
+        document.getElementById('continue1').addEventListener('click', function () { stopScan(); showStep(2); });
         document.getElementById('continue2').addEventListener('click', function () { showStep(3); });
         document.getElementById('back2').addEventListener('click', function () { showStep(1); });
-        document.getElementById('back3').addEventListener('click', function () { showStep(2); });
+        document.getElementById('backSend').addEventListener('click', function () { showStep(2); });
 
-        // ---------- Photo slots (VIN photo shared by both step-1 buttons) ----------
-        var vinFile = null;
-        var damageFile = null;
+        // ---------- VIN validation ----------
+        var VIN_WEIGHTS = [8, 7, 6, 5, 4, 3, 2, 10, 0, 9, 8, 7, 6, 5, 4, 3, 2];
+        var VIN_VALUES = { '0':0,'1':1,'2':2,'3':3,'4':4,'5':5,'6':6,'7':7,'8':8,'9':9,
+          A:1,B:2,C:3,D:4,E:5,F:6,G:7,H:8,J:1,K:2,L:3,M:4,N:5,P:7,R:9,S:2,T:3,U:4,V:5,W:6,X:7,Y:8,Z:9 };
 
-        function setPicked(wrapId, thumbId, nameId, file) {
-          var wrap = document.getElementById(wrapId);
-          var thumb = document.getElementById(thumbId);
-          var name = document.getElementById(nameId);
-          if (file) {
-            name.textContent = file.name || 'Photo selected';
-            try {
-              thumb.src = URL.createObjectURL(file);
-            } catch (e) { /* preview is a nicety only */ }
-            wrap.classList.add('show');
-          } else {
-            wrap.classList.remove('show');
-            thumb.removeAttribute('src');
-            name.textContent = '';
+        function vinProblem(vin) {
+          if (vin.length !== 17) return 'A VIN has 17 characters — this one has ' + vin.length + '.';
+          if (/[IOQ]/.test(vin)) return 'VINs never contain the letters I, O or Q — check for a misread character.';
+          if (!/^[A-HJ-NPR-Z0-9]{17}$/.test(vin)) return 'That doesn’t look like a VIN — letters and numbers only.';
+          return '';
+        }
+        function vinCheckDigitOk(vin) {
+          var sum = 0;
+          for (var i = 0; i < 17; i++) {
+            var val = VIN_VALUES[vin.charAt(i)];
+            if (val === undefined) return false;
+            sum += val * VIN_WEIGHTS[i];
           }
+          var rem = sum % 11;
+          var expected = rem === 10 ? 'X' : String(rem);
+          return vin.charAt(8) === expected;
+        }
+        function extractVin(text) {
+          if (!text) return '';
+          var cleaned = String(text).toUpperCase().replace(/[^A-Z0-9]/g, '');
+          var m = cleaned.match(/[A-HJ-NPR-Z0-9]{17}/);
+          if (m) return m[0];
+          // OCR often confuses I/O/Q — map them and try again.
+          var fixed = cleaned.replace(/I/g, '1').replace(/O/g, '0').replace(/Q/g, '0');
+          m = fixed.match(/[A-HJ-NPR-Z0-9]{17}/);
+          return m ? m[0] : '';
         }
 
-        function wireVinInput(inputId) {
-          var input = document.getElementById(inputId);
-          input.addEventListener('change', function () {
-            if (input.files && input.files.length > 0) {
-              vinFile = input.files[0];
-              setPicked('vinPicked', 'vinThumb', 'vinFileName', vinFile);
+        // ---------- NHTSA vPIC decode ----------
+        function titleCase(s) {
+          return String(s || '').toLowerCase().replace(/\b\w/g, function (c) { return c.toUpperCase(); });
+        }
+
+        function decodeVin(vin) {
+          decodedForVin = vin;
+          setVinMsg('busy', 'Decoding your VIN…');
+          fetch(VPIC + 'decodevinvalues/' + encodeURIComponent(vin) + '?format=json')
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+              if (decodedForVin !== vin) return; // a newer VIN took over
+              var row = (data && data.Results && data.Results[0]) || {};
+              var year = (row.ModelYear || '').trim();
+              var make = (row.Make || '').trim();
+              var model = (row.Model || '').trim();
+              if (!make || !model) {
+                decoded = null;
+                setVinMsg('err', 'We couldn’t decode that VIN. Double-check it, or choose “Other vehicle” below and pick the year, make and model.');
+                vehicleChoices.hidden = false;
+                checkOtherRadio();
+                refresh();
+                return;
+              }
+              var plain = [year, titleCase(make), model].filter(Boolean).join(' ');
+              var extras = [row.Trim, row.BodyClass].filter(Boolean).join(' · ');
+              decoded = { vin: vin, plain: plain, display: plain.toUpperCase(), sub: extras };
+              decodedName.textContent = decoded.display;
+              decodedSub.textContent = (extras ? extras + ' — ' : '') + 'VIN ' + vin;
+              vehicleChoices.hidden = false;
+              var radio = form.querySelector('input[name="vehicleChoice"][value="decoded"]');
+              if (radio) radio.checked = true;
+              setVinMsg('ok', '✓ That’s a ' + plain + '. Confirm it below, then continue.');
+              refresh();
+            })
+            .catch(function () {
+              if (decodedForVin !== vin) return;
+              decoded = null;
+              setVinMsg('err', 'The VIN lookup didn’t go through (connection issue). You can still pick “Other vehicle” and choose the year, make and model.');
+              vehicleChoices.hidden = false;
+              checkOtherRadio();
+              refresh();
+            });
+        }
+
+        function checkOtherRadio() {
+          var radio = form.querySelector('input[name="vehicleChoice"][value="other"]');
+          if (radio && !form.querySelector('input[name="vehicleChoice"]:checked')) radio.checked = true;
+          if (radio && radio.checked) openYmm();
+        }
+
+        function setVinMsg(kind, text) {
+          vinMsg.className = 'status-line ' + kind;
+          vinMsg.textContent = text;
+        }
+        function setScanMsg(kind, text) {
+          scanMsg.className = 'status-line ' + kind;
+          scanMsg.textContent = text;
+        }
+
+        function acceptVin(vin, source) {
+          vinInput.value = vin;
+          updateVinCount();
+          var problem = vinProblem(vin);
+          if (problem) {
+            setScanMsg('err', problem);
+            return;
+          }
+          if (!vinCheckDigitOk(vin)) {
+            setScanMsg('err', 'That scan looks like a VIN but one character may be off — try again, or type the VIN below.');
+            setVinMsg('err', 'The scanned VIN didn’t pass its built-in check digit. Try scanning again in better light.');
+            return;
+          }
+          setScanMsg('ok', '✓ VIN read from the ' + source + ': ' + vin);
+          decodeVin(vin);
+        }
+
+        // ---------- Live camera barcode scan ----------
+        var scanBtn = document.getElementById('scanBtn');
+        var scannerEl = document.getElementById('scanner');
+        var scanVideo = document.getElementById('scanVideo');
+        var scanStatus = document.getElementById('scanStatus');
+
+        function stopScan() {
+          scanning = false;
+          if (scanTimer) { clearInterval(scanTimer); scanTimer = null; }
+          if (scanStream) {
+            scanStream.getTracks().forEach(function (t) { t.stop(); });
+            scanStream = null;
+          }
+          scannerEl.hidden = true;
+        }
+        document.getElementById('scanStopBtn').addEventListener('click', stopScan);
+
+        scanBtn.addEventListener('click', function () {
+          setScanMsg('', '');
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            setScanMsg('err', 'Live camera scanning isn’t available in this browser — use “Use a photo of the sticker instead”, or type the VIN below.');
+            return;
+          }
+          scannerEl.hidden = false;
+          scanStatus.textContent = 'Starting camera…';
+          navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false })
+            .then(function (stream) {
+              scanStream = stream;
+              scanVideo.srcObject = stream;
+              return scanVideo.play();
+            })
+            .then(function () {
+              if (!('BarcodeDetector' in window)) {
+                scanStatus.textContent = 'This browser can’t read barcodes live. Tap “Use a photo of the sticker instead” below, or type the VIN.';
+                return;
+              }
+              scanStatus.textContent = 'Point the camera at the barcode on the door jamb sticker…';
+              var detector = new window.BarcodeDetector({ formats: ['code_39', 'code_128', 'data_matrix', 'qr_code', 'pdf417'] });
+              scanning = true;
+              scanTimer = setInterval(function () {
+                if (!scanning || scanVideo.readyState < 2) return;
+                detector.detect(scanVideo).then(function (codes) {
+                  for (var i = 0; i < codes.length; i++) {
+                    var vin = extractVin(codes[i].rawValue || '');
+                    if (vin) {
+                      stopScan();
+                      acceptVin(vin, 'barcode');
+                      return;
+                    }
+                  }
+                }).catch(function () { /* keep trying */ });
+              }, 350);
+            })
+            .catch(function () {
+              scannerEl.hidden = true;
+              setScanMsg('err', 'Camera access was blocked. You can allow it and try again, use a photo of the sticker, or type the VIN below.');
+            });
+        });
+
+        // ---------- Photo of the sticker: barcode first, then on-device OCR ----------
+        var photoInput = document.getElementById('vinPhotoRead');
+        document.getElementById('photoReadBtn').addEventListener('click', function () { photoInput.click(); });
+        photoInput.addEventListener('change', function () {
+          var file = photoInput.files && photoInput.files[0];
+          photoInput.value = '';
+          if (!file) return;
+          stopScan();
+          setScanMsg('busy', 'Reading the sticker photo on your phone…');
+          readVinFromImage(file);
+        });
+
+        function readVinFromImage(file) {
+          var url = URL.createObjectURL(file);
+          var img = new Image();
+          img.onload = function () {
+            var tryOcr = function () { ocrImage(img, url); };
+            if ('BarcodeDetector' in window && window.createImageBitmap) {
+              window.createImageBitmap(file).then(function (bitmap) {
+                var detector = new window.BarcodeDetector({ formats: ['code_39', 'code_128', 'data_matrix', 'qr_code', 'pdf417'] });
+                return detector.detect(bitmap).then(function (codes) {
+                  for (var i = 0; i < codes.length; i++) {
+                    var vin = extractVin(codes[i].rawValue || '');
+                    if (vin) { acceptVin(vin, 'photo barcode'); return true; }
+                  }
+                  return false;
+                });
+              }).then(function (found) { if (!found) tryOcr(); })
+                .catch(function () { tryOcr(); });
+            } else {
+              tryOcr();
             }
-            input.value = '';
-            refresh();
-          });
+          };
+          img.onerror = function () {
+            setScanMsg('err', 'That photo couldn’t be opened. Try again, or type the VIN below.');
+          };
+          img.src = url;
         }
-        wireVinInput('vinPhotoCamera');
-        wireVinInput('vinPhotoLibrary');
-        document.getElementById('scanBtn').addEventListener('click', function () {
-          document.getElementById('vinPhotoCamera').click();
-        });
-        document.getElementById('photoBtn').addEventListener('click', function () {
-          document.getElementById('vinPhotoLibrary').click();
-        });
-        document.getElementById('vinRemove').addEventListener('click', function () {
-          vinFile = null;
-          setPicked('vinPicked', 'vinThumb', 'vinFileName', null);
-          refresh();
-        });
 
-        var damageInput = document.getElementById('damagePhoto');
-        document.getElementById('damageBtn').addEventListener('click', function () { damageInput.click(); });
-        damageInput.addEventListener('change', function () {
-          if (damageInput.files && damageInput.files.length > 0) {
-            damageFile = damageInput.files[0];
-            setPicked('damagePicked', 'damageThumb', 'damageFileName', damageFile);
+        function ocrImage(img, url) {
+          if (!window.Tesseract) {
+            setScanMsg('err', 'Text reading isn’t available right now — type the VIN below instead.');
+            return;
           }
-          damageInput.value = '';
-          refresh();
-        });
-        document.getElementById('damageRemove').addEventListener('click', function () {
-          damageFile = null;
-          setPicked('damagePicked', 'damageThumb', 'damageFileName', null);
+          // Downscale large photos so OCR stays fast on phones.
+          var maxDim = 1600;
+          var scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
+          var canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.naturalWidth * scale);
+          canvas.height = Math.round(img.naturalHeight * scale);
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          window.Tesseract.recognize(canvas, 'eng')
+            .then(function (res) {
+              var vin = extractVin(res && res.data ? res.data.text : '');
+              if (vin) {
+                acceptVin(vin, 'sticker photo');
+              } else {
+                setScanMsg('err', 'We couldn’t find a full 17-character VIN in that photo. Get closer, fill the frame with the sticker, avoid glare — or type the VIN below.');
+              }
+              URL.revokeObjectURL(url);
+            })
+            .catch(function () {
+              setScanMsg('err', 'Reading that photo didn’t work. Try again in better light, or type the VIN below.');
+              URL.revokeObjectURL(url);
+            });
+        }
+
+        // ---------- Manual VIN entry ----------
+        function updateVinCount() {
+          var v = vinInput.value.trim();
+          vinCount.textContent = v ? (v.length + ' of 17 characters' + (v.length === 17 ? ' — full VIN' : '')) : '';
+        }
+        vinInput.addEventListener('input', function () {
+          vinInput.value = vinInput.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+          updateVinCount();
+          var v = vinInput.value.trim();
+          if (decoded && decoded.vin !== v) {
+            decoded = null;
+            decodedForVin = '';
+            vehicleChoices.hidden = true;
+            var checked = form.querySelector('input[name="vehicleChoice"]:checked');
+            if (checked) checked.checked = false;
+          }
+          if (decodeTimer) clearTimeout(decodeTimer);
+          if (v.length === 17) {
+            var problem = vinProblem(v);
+            if (problem) {
+              setVinMsg('err', problem);
+            } else {
+              setVinMsg('busy', 'Full VIN entered — decoding…');
+              decodeTimer = setTimeout(function () { decodeVin(v); }, 450);
+            }
+          } else if (v.length > 0) {
+            setVinMsg('', '');
+          } else {
+            setVinMsg('', '');
+          }
           refresh();
         });
 
@@ -495,109 +919,209 @@
           stickerBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
         });
         var noVinBtn = document.getElementById('noVinBtn');
-        var ymmWrap = document.getElementById('ymmWrap');
         noVinBtn.addEventListener('click', function () {
-          var open = ymmWrap.hidden;
-          ymmWrap.hidden = !open;
-          noVinBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-          if (open) ymmYear.focus();
+          // "I don't have the VIN" = the Other vehicle path.
+          vehicleChoices.hidden = false;
+          var radio = form.querySelector('input[name="vehicleChoice"][value="other"]');
+          if (radio) radio.checked = true;
+          openYmm();
+          refresh();
+        });
+        function openYmm() {
+          ymmWrap.hidden = false;
+          noVinBtn.setAttribute('aria-expanded', 'true');
+        }
+        form.addEventListener('change', function (e) {
+          if (e.target && e.target.name === 'vehicleChoice' && e.target.value === 'other') openYmm();
+          if (e.target && e.target.name === 'vehicleChoice' && e.target.value === 'decoded') {
+            // keep YMM available but the decoded card is the pick
+          }
+          refresh();
         });
 
-        // ---------- State helpers ----------
-        function selectedGlass() {
-          var checked = form.querySelector('input[name="glass"]:checked');
-          return checked ? checked.value : '';
-        }
-        function hasVinPhoto() { return !!vinFile; }
-        function hasDamagePhoto() { return !!damageFile; }
-        function ymmString() {
-          return [ymmYear.value.trim(), ymmMake.value.trim(), ymmModel.value.trim()].filter(Boolean).join(' ');
+        // ---------- Year / Make / Model dropdowns ----------
+        var MAKES = ['Acura','Audi','BMW','Buick','Cadillac','Chevrolet','Chrysler','Dodge','Ford','GMC','Genesis','Honda','Hyundai','Infiniti','Jaguar','Jeep','Kia','Land Rover','Lexus','Lincoln','Mazda','Mercedes-Benz','Mini','Mitsubishi','Nissan','Porsche','Ram','Rivian','Subaru','Tesla','Toyota','Volkswagen','Volvo','Other'];
+        (function fillYears() {
+          var now = new Date().getFullYear();
+          for (var y = now + 1; y >= 1996; y--) {
+            var opt = document.createElement('option');
+            opt.value = String(y); opt.textContent = String(y);
+            ymmYear.appendChild(opt);
+          }
+        })();
+        MAKES.forEach(function (m) {
+          var opt = document.createElement('option');
+          opt.value = m; opt.textContent = m;
+          ymmMake.appendChild(opt);
+        });
+
+        function ymmModelValue() {
+          if (ymmMake.value === 'Other') return ymmModelText.value.trim();
+          return ymmModel.value;
         }
         function ymmComplete() {
-          return ymmYear.value.trim().length > 0 && ymmMake.value.trim().length > 0 && ymmModel.value.trim().length > 0;
+          return ymmYear.value !== '' && ymmMake.value !== '' && ymmModelValue() !== '';
         }
-        function hasVehicleInfo() {
-          return vinInput.value.trim().length > 0 || hasVinPhoto() || ymmComplete();
+        function ymmString() {
+          return [ymmYear.value, ymmMake.value, ymmModelValue()].filter(Boolean).join(' ');
         }
 
+        function loadModels() {
+          var make = ymmMake.value;
+          var year = ymmYear.value;
+          ymmModelText.hidden = make !== 'Other';
+          ymmModel.hidden = make === 'Other';
+          if (make === 'Other') { refresh(); return; }
+          ymmModel.innerHTML = '<option value="">Model…</option>';
+          ymmModel.disabled = true;
+          if (!make || !year) { ymmMsg.textContent = ''; refresh(); return; }
+          ymmMsg.className = 'status-line busy';
+          ymmMsg.textContent = 'Loading models…';
+          fetch(VPIC + 'GetModelsForMakeYear/make/' + encodeURIComponent(make) + '/modelyear/' + encodeURIComponent(year) + '?format=json')
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+              var rows = (data && data.Results) || [];
+              var seen = {};
+              rows.forEach(function (row) {
+                var name = (row.Model_Name || '').trim();
+                if (name && !seen[name]) {
+                  seen[name] = true;
+                  var opt = document.createElement('option');
+                  opt.value = name; opt.textContent = name;
+                  ymmModel.appendChild(opt);
+                }
+              });
+              var other = document.createElement('option');
+              other.value = 'Other'; other.textContent = 'Other';
+              ymmModel.appendChild(other);
+              ymmModel.disabled = false;
+              ymmMsg.className = 'status-line';
+              ymmMsg.textContent = rows.length ? '' : 'No model list came back — pick “Other”.';
+              refresh();
+            })
+            .catch(function () {
+              ymmModel.innerHTML = '<option value="">Model…</option><option value="Other">Other</option>';
+              ymmModel.disabled = false;
+              ymmMsg.className = 'status-line err';
+              ymmMsg.textContent = 'The model list didn’t load — pick “Other” to continue.';
+              refresh();
+            });
+        }
+        ymmYear.addEventListener('change', loadModels);
+        ymmMake.addEventListener('change', loadModels);
+        ymmModel.addEventListener('change', refresh);
+        ymmModelText.addEventListener('input', refresh);
+
+        // ---------- Vehicle resolution ----------
+        function vehicleChoice() {
+          var checked = form.querySelector('input[name="vehicleChoice"]:checked');
+          return checked ? checked.value : '';
+        }
+        function resolvedVehicle() {
+          var choice = vehicleChoice();
+          if (choice === 'decoded' && decoded) {
+            return { display: decoded.display, plain: decoded.plain, vin: decoded.vin, viaVin: true };
+          }
+          if (choice === 'other' && ymmComplete()) {
+            var s = ymmString();
+            return { display: s.toUpperCase(), plain: s, vin: '', viaVin: false };
+          }
+          return null;
+        }
+
+        // ---------- Step 2: glass selection ----------
+        function selectedMain() {
+          var checked = form.querySelector('input[name="glassMain"]:checked');
+          return checked ? checked.value : '';
+        }
+        function selectedSub() {
+          var checked = form.querySelector('input[name="glassSub"]:checked');
+          return checked ? checked.value : '';
+        }
+        function isSide(v) { return v === 'Driver Side' || v === 'Passenger Side'; }
+        function glassSelection() {
+          var main = selectedMain();
+          if (!main) return '';
+          if (isSide(main)) {
+            var sub = selectedSub();
+            return sub ? main + ' — ' + sub : '';
+          }
+          return main;
+        }
+        form.addEventListener('change', function (e) {
+          if (e.target && e.target.name === 'glassMain') {
+            var main = selectedMain();
+            if (isSide(main)) {
+              subTitle.textContent = 'Which glass on the ' + (main === 'Driver Side' ? 'driver' : 'passenger') + ' side?';
+              subPanel.hidden = false;
+            } else {
+              subPanel.hidden = true;
+              var sub = form.querySelector('input[name="glassSub"]:checked');
+              if (sub) sub.checked = false;
+            }
+          }
+          refresh();
+        });
+
+        // ---------- Gates ----------
         function refresh() {
-          // Step 1 gate
-          var vehicleOk = hasVehicleInfo();
-          document.getElementById('continue1').disabled = !vehicleOk;
-          document.getElementById('skipVin').hidden = vehicleOk;
-
-          var v = vinInput.value.trim();
-          vinCount.textContent = v ? (v.length + ' of 17 characters' + (v.length === 17 ? ' — full VIN' : '')) : '';
-
-          // Step 2 gate
-          document.getElementById('continue2').disabled = !selectedGlass();
-
-          // Step 3 gate
-          var nameOk = nameInput.value.trim().length > 0;
-          submitBtn.disabled = !nameOk;
-          reqNote.hidden = nameOk;
+          document.getElementById('continue1').disabled = !resolvedVehicle();
+          document.getElementById('continue2').disabled = !glassSelection();
         }
+        ['input', 'change'].forEach(function (evt) { form.addEventListener(evt, refresh); });
 
-        ['input', 'change'].forEach(function (evt) {
-          form.addEventListener(evt, refresh);
-        });
-        vinInput.addEventListener('input', function () {
-          vinInput.value = vinInput.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
-        });
-
-        // ---------- Mailto compose (same template as the previous build) ----------
-        function openMailto(url) {
-          var a = document.createElement('a');
-          a.setAttribute('href', url);
-          a.setAttribute('rel', 'noopener');
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
+        // ---------- Send screen: email app choices ----------
+        function buildSubject(vehicle, glass) {
+          return 'GLASS QUOTE REQUEST — ' + glass + ' — ' + vehicle.display;
         }
-
-        function buildBody() {
-          var vin = vinInput.value.trim();
-          var ymm = ymmString();
-          var notesParts = [];
-          // Year/make/model stands in for the vehicle when no VIN was typed.
-          if (!vin && ymm) notesParts.push('Vehicle: ' + ymm);
-          if (notesInput.value.trim()) notesParts.push(notesInput.value.trim());
-          if (hasDamagePhoto()) notesParts.push('Damage photo: selected on the form — attached to this email by the sender.');
-
+        function buildBody(vehicle, glass) {
           var lines = [
-            'VIN: ' + vin,
-            'VIN photo: ' + (hasVinPhoto() ? 'Attached in this email' : ''),
-            'Glass needed: ' + selectedGlass(),
+            'VIN: ' + (vehicle.viaVin ? vehicle.vin : 'NOT PROVIDED'),
+            'Glass needed: ' + glass,
             'Name: ' + nameInput.value.trim(),
-            'Phone: ' + phoneInput.value.trim(),
-            'Service location: ' + locInput.value.trim(),
-            'Notes: ' + notesParts.join(' — ')
+            'Phone (optional): ',
+            'Service location (optional): ',
+            'Notes (optional): ' + (vehicle.viaVin ? '' : vehicle.plain)
           ];
           return lines.join('\n');
         }
-
-        form.addEventListener('submit', function (e) {
-          e.preventDefault();
-          if (submitBtn.disabled) return;
-          var body = buildBody();
-          lastMailto = 'mailto:' + SHOP_INBOX +
-            '?subject=' + encodeURIComponent(SUBJECT) +
-            '&body=' + encodeURIComponent(body);
-
-          var anyPhoto = hasVinPhoto() || hasDamagePhoto();
-          attachCallout.hidden = !anyPhoto;
-          resultSummary.textContent = 'To: ' + SHOP_INBOX + '\nSubject: ' + SUBJECT + '\n\n' + body +
-            (anyPhoto ? '\n\nReminder: attach your selected photo(s) in the email app before sending.' : '');
-          result.classList.add('show');
-
-          openMailto(lastMailto);
-          result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        function buildSendScreen() {
+          var vehicle = resolvedVehicle();
+          var glass = glassSelection();
+          if (!vehicle || !glass) return;
+          document.getElementById('sumVehicle').textContent = vehicle.plain;
+          document.getElementById('sumGlass').textContent = glass;
+          document.getElementById('sumVin').textContent = vehicle.viaVin ? vehicle.vin : 'Not provided';
+          updateMailLinks();
+        }
+        function updateMailLinks() {
+          var vehicle = resolvedVehicle();
+          var glass = glassSelection();
+          if (!vehicle || !glass) return;
+          var subject = buildSubject(vehicle, glass);
+          var body = buildBody(vehicle, glass);
+          var to = encodeURIComponent(SHOP_INBOX);
+          var su = encodeURIComponent(subject);
+          var bo = encodeURIComponent(body);
+          document.getElementById('mailDefault').href =
+            'mailto:' + SHOP_INBOX + '?subject=' + su + '&body=' + bo;
+          document.getElementById('mailGmail').href =
+            'https://mail.google.com/mail/?view=cm&fs=1&to=' + to + '&su=' + su + '&body=' + bo;
+          document.getElementById('mailOutlook').href =
+            'https://outlook.live.com/mail/0/deeplink/compose?to=' + to + '&subject=' + su + '&body=' + bo;
+          document.getElementById('mailYahoo').href =
+            'https://compose.mail.yahoo.com/?to=' + to + '&subject=' + su + '&body=' + bo;
+          resultSummary.textContent = 'To: ' + SHOP_INBOX + '\nSubject: ' + subject + '\n\n' + body;
+        }
+        nameInput.addEventListener('input', updateMailLinks);
+        ['mailDefault', 'mailGmail', 'mailOutlook', 'mailYahoo'].forEach(function (id) {
+          document.getElementById(id).addEventListener('click', function () {
+            updateMailLinks();
+            result.classList.add('show');
+          });
         });
 
-        openAgain.addEventListener('click', function (e) {
-          e.preventDefault();
-          if (lastMailto) openMailto(lastMailto);
-        });
+        form.addEventListener('submit', function (e) { e.preventDefault(); });
 
         refresh();
       })();
