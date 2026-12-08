@@ -50,6 +50,8 @@ An email counts as intake **only** if the subject starts with `GLASS QUOTE REQUE
 VIN: <17-char VIN, or NOT PROVIDED>
 Glass needed: <windshield / back glass / front driver door / front passenger door / rear driver door / rear passenger door / quarter glass / sunroof / other>
 Name: <customer name>
+Insurance claim: <No / Yes — claim filed / Yes — claim not filed yet>
+Insurer / claim # (optional):
 Phone (optional):
 Service location (optional):
 Notes (optional): <year/make/model when no VIN>
@@ -72,7 +74,8 @@ Non-template mail is never auto-processed. Dedupe by Gmail message ID — a mess
    - **NO-MOPAR RULE: never source, price, or order the Mopar (MOP) variant** — it is the most expensive version of the same glass. When the branded variant's listing names a standard equivalent (e.g. "Non-Logo Part = DW01668"), take that part.
    - **WFS rule:** if a part's page shows a WFS number, that part is the job's **molding** — capture it, list it, price it into the parts base, order it with the main part.
    - Write the result to the cache the same run. Ambiguous variants or no candidate → surface what was found; never invent a part or price.
-7. **Price (Direct channel only** — insurance/auction requests escalate to staff):
+6b. **Insurance branch (decided 2026-12-08, from the owner's own GEICO claim, referral 362399).** The send screen asks every customer: *"Is this an insurance claim, and have you already put in the claim?"* If **filed**: the channel is Insurance — **no MyGrant lookup, no Direct pricing**. The insurer's TPA (e.g. GEICO → Safelite Solutions) verifies the damage itself (photo of the glass, a coin at the crack, the corner glass-ID etch) and emails the shop a **work order PDF naming the exact NAGS part**. Check the shop inbox for a referral matching the customer + vehicle: found → record referral #, part, insurer, deductible, and terms on the case; that part is the part to order, and billing follows the work order (glass at NAGS list −52%, labor $40/hr, customer owes the deductible); surface through the email gate with the work-order summary (no Direct quote PDF). Not found → the case waits as `AWAITING SAFELITE WORK ORDER` and the listener re-checks each run — never fall back to Direct sourcing. If **not filed yet**: flag to staff and hold; the customer files first and names the shop as preferred. If **no**: Direct pipeline as below.
+7. **Price (Direct channel only** — insurance handled by step 6b; auction requests escalate to staff):
    `Total = (parts cost + $125) + $125 labor + 6.25% × (parts cost + $125)`
    Profit ex-tax is exactly **$250, including the $125 labor**. Tax is on the marked-up parts only — **never on labor**.
 8. **Quote PDF** — customer-facing lines only: a glass line in plain words carrying the vehicle's pertinent decoded details (year/make/model + e.g. Electric, SUV, AWD, doors, origin), labor, tax (labeled as on glass/parts only), total. **Never on customer documents: part number, the VIN itself, supplier name, supplier cost, or profit.** Valid **5 days**.
