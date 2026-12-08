@@ -280,6 +280,14 @@
       .mail-btn .m-sub { color: var(--muted); font-size: .88rem; display: block; margin-top: 1px; }
       .mail-btn .chev { margin-left: auto; color: var(--muted-2); font-size: 1.3rem; }
 
+      /* ---------- Insurance claim block (send screen) ---------- */
+      .ins-block { margin-bottom: 4px; }
+      .ins-title { font-weight: 700; font-size: 1.02rem; margin: 0; color: var(--ink); }
+      .ins-block .vehicle-choices { margin-top: 12px; }
+      .ins-block .veh-opt .veh-name { font-size: 1.05rem; letter-spacing: 0; }
+      #insurerWrap[hidden] { display: none; }
+      #insurerWrap { margin-top: 16px; margin-bottom: 0; }
+
       .result { display: none; margin-top: 20px; border-radius: 16px; padding: 20px 22px; background: var(--ok-bg); border: 1px solid var(--ok-line); color: var(--ok-ink); }
       .result.show { display: block; }
       .result h3 { font-size: 1.1rem; margin: 0 0 6px; color: #d9f5e4; }
@@ -525,6 +533,34 @@
             </dl>
           </div>
 
+          <div class="ins-block">
+            <p class="ins-title" id="insTitle">Is this an insurance claim?</p>
+            <div class="vehicle-choices" role="radiogroup" aria-labelledby="insTitle">
+              <label class="veh-opt">
+                <span class="veh-pill">
+                  <input type="radio" name="insuranceClaim" value="no" checked />
+                  <span><span class="veh-name">No — I'm paying out of pocket</span></span>
+                </span>
+              </label>
+              <label class="veh-opt">
+                <span class="veh-pill">
+                  <input type="radio" name="insuranceClaim" value="filed" />
+                  <span><span class="veh-name">Yes — I've already filed my claim</span></span>
+                </span>
+              </label>
+              <label class="veh-opt">
+                <span class="veh-pill">
+                  <input type="radio" name="insuranceClaim" value="notFiled" />
+                  <span><span class="veh-name">Yes — I still need to file</span></span>
+                </span>
+              </label>
+            </div>
+            <div class="field" id="insurerWrap" hidden>
+              <label class="f-label" for="insurerClaim">Insurance company / claim number <span class="dim">(if you know it)</span></label>
+              <input type="text" id="insurerClaim" autocomplete="off" placeholder="Insurance company / claim number (if you know it)" />
+            </div>
+          </div>
+
           <div class="field">
             <label class="f-label" for="custName">Your name <span class="dim">(optional — or type it in the email)</span></label>
             <input type="text" id="custName" autocomplete="name" placeholder="First and last name" />
@@ -609,6 +645,8 @@
         var subPanel = document.getElementById('subPanel');
         var subTitle = document.getElementById('subTitle');
         var nameInput = document.getElementById('custName');
+        var insurerWrap = document.getElementById('insurerWrap');
+        var insurerInput = document.getElementById('insurerClaim');
         var result = document.getElementById('result');
         var resultSummary = document.getElementById('resultSummary');
 
@@ -1079,15 +1117,33 @@
         function buildSubject(vehicle, glass) {
           return 'GLASS QUOTE REQUEST — ' + glass + ' — ' + vehicle.display;
         }
+        function insuranceValue() {
+          var checked = form.querySelector('input[name="insuranceClaim"]:checked');
+          return checked ? checked.value : 'no';
+        }
+        function insuranceLine() {
+          var v = insuranceValue();
+          if (v === 'filed') return 'Insurance claim: Yes — claim filed';
+          if (v === 'notFiled') return 'Insurance claim: Yes — claim not filed yet';
+          return 'Insurance claim: No';
+        }
+        function syncInsurerVisibility() {
+          if (insurerWrap) insurerWrap.hidden = insuranceValue() !== 'filed';
+        }
         function buildBody(vehicle, glass) {
           var lines = [
             'VIN: ' + (vehicle.viaVin ? vehicle.vin : 'NOT PROVIDED'),
             'Glass needed: ' + glass,
             'Name: ' + nameInput.value.trim(),
-            'Phone (optional): ',
-            'Service location (optional): ',
-            'Notes (optional): ' + (vehicle.viaVin ? '' : vehicle.plain)
+            insuranceLine()
           ];
+          var insurerText = insurerInput ? insurerInput.value.trim() : '';
+          if (insuranceValue() === 'filed' && insurerText) {
+            lines.push('Insurer / claim #: ' + insurerText);
+          }
+          lines.push('Phone (optional): ');
+          lines.push('Service location (optional): ');
+          lines.push('Notes (optional): ' + (vehicle.viaVin ? '' : vehicle.plain));
           return lines.join('\n');
         }
         function buildSendScreen() {
@@ -1097,6 +1153,7 @@
           document.getElementById('sumVehicle').textContent = vehicle.plain;
           document.getElementById('sumGlass').textContent = glass;
           document.getElementById('sumVin').textContent = vehicle.viaVin ? vehicle.vin : 'Not provided';
+          syncInsurerVisibility();
           updateMailLinks();
         }
         function updateMailLinks() {
@@ -1119,6 +1176,14 @@
           resultSummary.textContent = 'To: ' + SHOP_INBOX + '\nSubject: ' + subject + '\n\n' + body;
         }
         nameInput.addEventListener('input', updateMailLinks);
+        if (insurerInput) insurerInput.addEventListener('input', updateMailLinks);
+        form.addEventListener('change', function (e) {
+          if (e.target && e.target.name === 'insuranceClaim') {
+            syncInsurerVisibility();
+            updateMailLinks();
+          }
+        });
+        syncInsurerVisibility();
         var altMailToggle = document.getElementById('altMailToggle');
         var altMailList = document.getElementById('altMailList');
         altMailToggle.addEventListener('click', function () {
