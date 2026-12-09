@@ -354,7 +354,7 @@
         <p class="brandline">R&amp;R's Finest Auto Glass</p>
         <p class="tagline">Remove • Replace • Install</p>
         <h1>Get Auto Glass Quote in 30 min</h1>
-        <p class="subhead">2 quick steps</p>
+        <p class="subhead">3 quick steps</p>
       </header>
 
       <form id="intake" novalidate>
@@ -614,8 +614,13 @@
 
         <!-- ============ SEND SCREEN ============ -->
         <section class="step-card" id="sendScreen" aria-labelledby="send-h" hidden>
-          <h2 class="step-title" id="send-h">Send your request</h2>
-          <p class="step-sub" id="sendSub">One tap — your own email app opens with the request filled in and ready. Just press send there. We reply to the address you send from, with your quote as a PDF.</p>
+          <div class="step-head">
+            <span class="step-num" aria-hidden="true">3</span>
+            <div class="step-head-text">
+              <h2 class="step-title" id="send-h">Send your request</h2>
+              <p class="step-sub" id="sendSub">One tap — your own email app opens with the request filled in and ready. Just press send there. We reply to the address you send from, with your quote as a PDF.</p>
+            </div>
+          </div>
 
           <div class="summary">
             <dl>
@@ -720,7 +725,8 @@
         <div class="progress" aria-live="polite">
           <span class="dot current" id="dot1"></span>
           <span class="dot" id="dot2"></span>
-          <span class="step-label" id="stepLabel">Step 1 of 2</span>
+          <span class="dot" id="dot3"></span>
+          <span class="step-label" id="stepLabel">Step 1 of 3</span>
         </div>
       </form>
 
@@ -796,20 +802,20 @@
 
         // ---------- Wizard navigation ----------
         var sections = { 1: document.getElementById('step1'), 2: document.getElementById('step2'), 3: document.getElementById('sendScreen') };
-        var dots = [null, document.getElementById('dot1'), document.getElementById('dot2')];
+        var dots = [null, document.getElementById('dot1'), document.getElementById('dot2'), document.getElementById('dot3')];
         var stepLabel = document.getElementById('stepLabel');
 
         function showStep(n) {
           for (var i = 1; i <= 3; i++) sections[i].hidden = i !== n;
           if (n === 1) {
-            dots[1].className = 'dot current'; dots[2].className = 'dot';
-            stepLabel.textContent = 'Step 1 of 2';
+            dots[1].className = 'dot current'; dots[2].className = 'dot'; dots[3].className = 'dot';
+            stepLabel.textContent = 'Step 1 of 3';
           } else if (n === 2) {
-            dots[1].className = 'dot done'; dots[2].className = 'dot current';
-            stepLabel.textContent = 'Step 2 of 2';
+            dots[1].className = 'dot done'; dots[2].className = 'dot current'; dots[3].className = 'dot';
+            stepLabel.textContent = 'Step 2 of 3';
           } else {
-            dots[1].className = 'dot done'; dots[2].className = 'dot done';
-            stepLabel.textContent = 'Ready to send';
+            dots[1].className = 'dot done'; dots[2].className = 'dot done'; dots[3].className = 'dot current';
+            stepLabel.textContent = 'Step 3 of 3';
             buildSendScreen();
           }
           window.scrollTo({ top: 0, behavior: 'smooth' });
