@@ -161,7 +161,6 @@
 
       /* ---------- Scan card ---------- */
       .scan-card {
-        border: 2px dashed var(--accent-2);
         background: var(--card-2);
         border-radius: 16px;
         padding: 22px 20px;
@@ -343,9 +342,7 @@
           </div>
 
           <div class="scan-card">
-            <h3>📷 Scan VIN</h3>
-            <p id="scanHelp">Point your camera at the barcode on the door jamb sticker. The scan happens on your phone — nothing is uploaded or saved.</p>
-            <button type="button" class="btn btn-primary" id="scanBtn">Start VIN scan</button>
+            <button type="button" class="btn btn-primary" id="scanBtn">📷 Start VIN scan</button>
             <div class="scan-alt" id="scanAlt">
               <button type="button" class="btn btn-outline btn-small" id="photoReadBtn">Use a photo of the sticker instead</button>
               <input type="file" id="vinPhotoRead" accept="image/*" capture="environment" hidden />
@@ -882,8 +879,6 @@
         var liveScanSupported = ('BarcodeDetector' in window) &&
           !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
         if (!liveScanSupported) {
-          document.getElementById('scanHelp').textContent =
-            'Tap Start VIN scan and take a photo of the door jamb sticker — your phone reads the VIN from the photo. Nothing is uploaded or saved.';
           document.getElementById('scanAlt').hidden = true;
         }
 
