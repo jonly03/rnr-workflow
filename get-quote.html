@@ -176,17 +176,16 @@
       .progress .dot.done { background: var(--accent-2); }
       .progress .step-label { color: var(--muted); font-size: .95rem; margin-left: 8px; }
 
-      /* ---------- Scan card ---------- */
-      .scan-card {
-        background: var(--card-2);
-        border-radius: 16px;
-        padding: 22px 20px;
-        text-align: center;
-      }
-      .scan-card h3 { margin: 0 0 6px; font-size: 1.2rem; color: #fff; }
-      .scan-card p { margin: 0 0 16px; color: var(--muted); font-size: .98rem; }
-      .scan-card .btn { width: 100%; }
+      /* ---------- Scan area (no card — sits on the Step 1 section) ---------- */
+      #scanBtn { width: 100%; }
       .scan-alt { margin-top: 12px; }
+      .scan-alt[hidden] { display: none; }
+      /* An empty status line takes no space, so the sticker link sits
+         right under the scan button — the gap is just the link's own
+         8px top padding, the same gap the “Where is the VIN?” link
+         has under the VIN field. */
+      #scanMsg:empty { margin-top: 0; min-height: 0; }
+      #stickerBtn { padding-left: 0; margin-top: 0; }
 
       .scanner { margin-top: 16px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #000; }
       .scanner[hidden] { display: none; }
@@ -360,16 +359,13 @@
             </div>
           </div>
 
-          <div class="scan-card">
-            <button type="button" class="btn btn-primary" id="scanBtn">📷 Start VIN scan</button>
+          <button type="button" class="btn btn-primary" id="scanBtn">📷 Start VIN scan</button>
             <div class="scan-alt" id="scanAlt">
               <button type="button" class="btn btn-outline btn-small" id="photoReadBtn">Use a photo of the sticker instead</button>
               <input type="file" id="vinPhotoRead" accept="image/*" capture="environment" hidden />
             </div>
             <p class="status-line" id="scanMsg" aria-live="polite"></p>
-            <div style="margin-top:6px;">
-              <button type="button" class="link-btn" id="stickerBtn" aria-expanded="false"><u>Where’s the sticker?</u></button>
-            </div>
+            <button type="button" class="link-btn" id="stickerBtn" aria-expanded="false"><u>Where’s the sticker?</u></button>
             <div class="hint-box" id="stickerHint" hidden>
             <svg viewBox="0 0 360 188" role="img" aria-label="Side view of a car on the driver’s side. A highlighted marker shows the sticker on the driver’s door jamb, with a zoomed view of the sticker showing its barcode and VIN line.">
               <!-- leader line from door jamb to zoomed sticker -->
@@ -426,7 +422,6 @@
             </svg>
             <p class="sticker-caption">Driver’s door frame — where the door latches</p>
             </div>
-          </div>
 
           <div class="scanner" id="scanner" hidden>
             <video id="scanVideo" playsinline muted></video>
