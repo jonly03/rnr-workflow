@@ -1336,10 +1336,12 @@
         // ---------- Expandables ----------
         var stickerBtn = document.getElementById('stickerBtn');
         var stickerHint = document.getElementById('stickerHint');
+        var stickerLabel = stickerBtn.querySelector('u');
         stickerBtn.addEventListener('click', function () {
           var open = stickerHint.hidden;
           stickerHint.hidden = !open;
           stickerBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+          stickerLabel.textContent = open ? 'Hide the sticker' : 'Where’s the sticker?';
         });
         var noVinBtn = document.getElementById('noVinBtn');
         var noVinLabel = noVinBtn.querySelector('u');
