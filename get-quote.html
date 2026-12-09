@@ -319,12 +319,13 @@
 
           <div class="scan-card">
             <h3>📷 Scan VIN</h3>
-            <p>Point your camera at the barcode on the door jamb sticker. The scan happens on your phone — nothing is uploaded or saved.</p>
+            <p id="scanHelp">Point your camera at the barcode on the door jamb sticker. The scan happens on your phone — nothing is uploaded or saved.</p>
             <button type="button" class="btn btn-primary" id="scanBtn">Start VIN scan</button>
-            <div class="scan-alt">
+            <div class="scan-alt" id="scanAlt">
               <button type="button" class="btn btn-outline btn-small" id="photoReadBtn">Use a photo of the sticker instead</button>
               <input type="file" id="vinPhotoRead" accept="image/*" capture="environment" hidden />
             </div>
+            <p class="status-line" id="scanMsg" aria-live="polite"></p>
           </div>
 
           <div class="scanner" id="scanner" hidden>
@@ -335,8 +336,6 @@
               <button type="button" class="btn btn-outline btn-small" id="scanStopBtn">Stop</button>
             </div>
           </div>
-          <p class="status-line" id="scanMsg" aria-live="polite"></p>
-
           <div style="margin-top:10px;">
             <button type="button" class="btn btn-outline btn-small" id="stickerBtn" aria-expanded="false"><u>Where’s the sticker?</u></button>
           </div>
@@ -800,6 +799,18 @@
         var scanVideo = document.getElementById('scanVideo');
         var scanStatus = document.getElementById('scanStatus');
 
+        // Adapt the scan card to the browser at load. Without BarcodeDetector
+        // (iOS Safari, in-app webviews) the live preview can never read
+        // anything, so the scan button goes straight to the photo/OCR flow
+        // and the separate photo button is hidden.
+        var liveScanSupported = ('BarcodeDetector' in window) &&
+          !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+        if (!liveScanSupported) {
+          document.getElementById('scanHelp').textContent =
+            'Tap Start VIN scan and take a photo of the door jamb sticker — your phone reads the VIN from the photo. Nothing is uploaded or saved.';
+          document.getElementById('scanAlt').hidden = true;
+        }
+
         function stopScan() {
           scanning = false;
           if (scanTimer) { clearInterval(scanTimer); scanTimer = null; }
@@ -813,8 +824,15 @@
 
         scanBtn.addEventListener('click', function () {
           setScanMsg('', '');
+          // Browsers without live barcode detection (iOS Safari, in-app
+          // webviews) can never detect anything in a live preview — skip the
+          // preview entirely and go straight to the sticker-photo flow.
+          if (!liveScanSupported) {
+            photoInput.click();
+            return;
+          }
           if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-            setScanMsg('err', 'Live camera scanning isn’t available in this browser — use “Use a photo of the sticker instead”, or type the VIN below.');
+            setScanMsg('err', 'Live camera scanning isn’t available in this browser — take a photo of the sticker instead, or type the VIN below.');
             return;
           }
           scannerEl.hidden = false;
@@ -826,10 +844,6 @@
               return scanVideo.play();
             })
             .then(function () {
-              if (!('BarcodeDetector' in window)) {
-                scanStatus.textContent = 'This browser can’t read barcodes live. Tap “Use a photo of the sticker instead” below, or type the VIN.';
-                return;
-              }
               scanStatus.textContent = 'Point the camera at the barcode on the door jamb sticker…';
               var detector = new window.BarcodeDetector({ formats: ['code_39', 'code_128', 'data_matrix', 'qr_code', 'pdf417'] });
               scanning = true;
