@@ -566,6 +566,11 @@
             <input type="text" id="custName" autocomplete="name" placeholder="First and last name" />
           </div>
 
+          <div class="field">
+            <label class="f-label" for="custLocation">Service location <span class="dim">(optional — where the vehicle will be)</span></label>
+            <input type="text" id="custLocation" autocomplete="off" placeholder="City or town — or a street address" />
+          </div>
+
           <a class="btn btn-primary btn-big" id="mailDefault" href="#">Email my request</a>
           <p class="mail-note">Opens the email app already set up on this device — Apple Mail, Gmail, Outlook, whichever one you use.</p>
 
@@ -645,6 +650,7 @@
         var subPanel = document.getElementById('subPanel');
         var subTitle = document.getElementById('subTitle');
         var nameInput = document.getElementById('custName');
+        var locationInput = document.getElementById('custLocation');
         var insurerWrap = document.getElementById('insurerWrap');
         var insurerInput = document.getElementById('insurerClaim');
         var result = document.getElementById('result');
@@ -895,6 +901,12 @@
         // a "VIN" label (which covers a VIN glued to neighbouring words).
         // Unanchored sliding windows are never trusted: with ~1 in 11 random
         // strings passing the check digit, they invent VINs that aren't there.
+        // One narrow repair is allowed: an 18-character token carrying one
+        // stray character glued to an edge — most often the ":" of the
+        // "VIN:" label, which OCR reads as a "1" in front of the VIN — is
+        // trimmed at that edge only, and only when the trimmed 17 chars
+        // pass the check digit. If both edges would repair to different
+        // VINs, neither is trusted and the read stays a near-miss.
         // OCR confusions I/O/Q are mapped to 1/0/0 before judging (VINs
         // never use those letters).
         function bestVinCandidate(text, source) {
@@ -918,6 +930,24 @@
               // the label-anchored one below: the 17 characters right
               // after a "VIN" label, passed to consider() at length 17.
               if (!seen[fixed]) { seen[fixed] = true; found.push({ vin: fixed, rank: rank }); }
+              // Edge-trim repair (see the note above bestVinCandidate):
+              // an 18-char token may be the real VIN plus one stray
+              // character the OCR glued to its start or end. Try dropping
+              // the first character, then the last; a trim counts only
+              // when the remaining 17 pass the check digit, and if both
+              // edges repair to different VINs the token stays a
+              // near-miss — no guessing which edge was the stray.
+              if (fixed.length === 18) {
+                var leadTrim = fixed.slice(1);
+                var trailTrim = fixed.slice(0, 17);
+                var leadOk = vinCheckDigitOk(leadTrim);
+                var trailOk = vinCheckDigitOk(trailTrim);
+                if (leadOk && (!trailOk || trailTrim === leadTrim)) {
+                  if (!seen[leadTrim]) { seen[leadTrim] = true; found.push({ vin: leadTrim, rank: rank, trimmed: 'start' }); }
+                } else if (trailOk && !leadOk) {
+                  if (!seen[trailTrim]) { seen[trailTrim] = true; found.push({ vin: trailTrim, rank: rank, trimmed: 'end' }); }
+                }
+              }
             }
           }
           var tokens = upper.split(/[^A-Z0-9]+/);
@@ -932,7 +962,7 @@
             var c = found[i];
             c.valid = c.vin.length === 17 && vinCheckDigitOk(c.vin);
             c.source = source;
-            c.score = c.valid ? (c.rank === 2 ? 100 : 90) : (c.vin.length === 17 ? (c.rank === 2 ? 50 : 35) : 40);
+            c.score = c.valid ? (c.trimmed ? 80 : (c.rank === 2 ? 100 : 90)) : (c.vin.length === 17 ? (c.rank === 2 ? 50 : 35) : 40);
             if (!best || c.score > best.score) best = c;
           }
           return best;
@@ -1117,6 +1147,9 @@
           if (cand.valid) {
             userEditedVin = false;
             acceptVin(cand.vin, cand.source === 'barcode' ? 'barcode in the photo' : 'sticker photo');
+            if (cand.trimmed) {
+              setScanMsg('ok', '✓ VIN read from the photo: ' + cand.vin + ' — the scan also picked up an extra character at the ' + (cand.trimmed === 'end' ? 'end' : 'start') + ', which we left out. Make sure the VIN in the box matches your sticker.');
+            }
             return;
           }
           guidedRepair(cand.vin);
@@ -1371,7 +1404,7 @@
             lines.push('Insurer / claim #: ' + insurerText);
           }
           lines.push('Phone (optional): ');
-          lines.push('Service location (optional): ');
+          lines.push('Service location (optional): ' + locationInput.value.trim());
           lines.push('Notes (optional): ' + (vehicle.viaVin ? '' : vehicle.plain));
           return lines.join('\n');
         }
@@ -1405,6 +1438,7 @@
           resultSummary.textContent = 'To: ' + SHOP_INBOX + '\nSubject: ' + subject + '\n\n' + body;
         }
         nameInput.addEventListener('input', updateMailLinks);
+        locationInput.addEventListener('input', updateMailLinks);
         if (insurerInput) insurerInput.addEventListener('input', updateMailLinks);
         form.addEventListener('change', function (e) {
           if (e.target && e.target.name === 'insuranceClaim') {
