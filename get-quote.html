@@ -89,7 +89,17 @@
       .step-sub { color: var(--muted); font-size: 1rem; margin: 0 0 20px; }
 
       /* ---------- Step 1 header: big numeral ---------- */
-      .step-head { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 22px; }
+      .step-head { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 22px; flex-wrap: wrap; }
+      .step-head-text { flex: 1 1 auto; min-width: 0; }
+      .mode-toggle {
+        margin-left: auto; flex: 0 0 auto; align-self: flex-start;
+        background: transparent; color: var(--ink);
+        border: 1.5px solid var(--line); border-radius: 999px;
+        padding: 8px 16px; min-height: 2.4rem;
+        font-weight: 600; font-size: .92rem; cursor: pointer; white-space: nowrap;
+      }
+      .mode-toggle:hover { border-color: var(--muted-2); }
+      #vinBody[hidden] { display: none; }
       .step-num {
         font-size: 4.6rem; font-weight: 800; line-height: .85;
         color: var(--accent-2); flex: 0 0 auto;
@@ -353,12 +363,14 @@
         <section class="step-card" id="step1" aria-labelledby="step1-h">
           <div class="step-head">
             <span class="step-num" aria-hidden="true">1</span>
-            <div>
+            <div class="step-head-text">
               <h2 class="step-title" id="step1-h">Scan VIN</h2>
-              <p class="step-sub">Take a photo of the door jamb sticker</p>
+              <p class="step-sub" id="step1-sub">Take a photo of the door jamb sticker</p>
             </div>
+            <button type="button" class="mode-toggle" id="noVinBtn" aria-expanded="false">I have no VIN</button>
           </div>
 
+          <div id="vinBody">
           <button type="button" class="btn btn-primary" id="scanBtn">📷 Start VIN scan</button>
             <div class="scan-alt" id="scanAlt">
               <button type="button" class="btn btn-outline btn-small" id="photoReadBtn">Use a photo of the sticker instead</button>
@@ -480,10 +492,8 @@
           <p class="status-line" id="vinMsg" aria-live="polite"></p>
           <p class="decoded-line" id="decodedLine" hidden></p>
           </div>
-
-          <div style="margin-top:14px;">
-            <button type="button" class="btn btn-outline btn-small" id="noVinBtn" aria-expanded="false"><u>I don’t have the VIN</u></button>
           </div>
+
           <div class="ymm-wrap" id="ymmWrap" hidden>
             <div class="ymm">
               <div class="field">
@@ -874,7 +884,7 @@
               if (!make || !model) {
                 decoded = null;
                 decodedLine.hidden = true;
-                setVinMsg('err', 'We couldn’t decode that VIN. Double-check it, or tap “I don’t have the VIN” below and pick the year, make and model.');
+                setVinMsg('err', 'We couldn’t decode that VIN. Double-check it, or tap “I have no VIN” at the top and pick the year, make and model.');
                 refresh();
                 return;
               }
@@ -890,7 +900,7 @@
               if (decodedForVin !== vin) return;
               decoded = null;
               decodedLine.hidden = true;
-              setVinMsg('err', 'The VIN lookup didn’t go through (connection issue). You can still tap “I don’t have the VIN” and pick the year, make and model.');
+              setVinMsg('err', 'The VIN lookup didn’t go through (connection issue). You can still tap “I have no VIN” at the top and pick the year, make and model.');
               refresh();
             });
         }
@@ -1351,18 +1361,25 @@
           vinLocLabel.textContent = open ? 'Hide VIN' : 'Where is the VIN?';
         });
         var noVinBtn = document.getElementById('noVinBtn');
-        var noVinLabel = noVinBtn.querySelector('u');
-        // Two-way toggle: VIN mode ⇄ no-VIN mode. No-VIN mode hides the
-        // whole VIN entry block (divider, label, field, counter/status,
-        // windshield plate figure) and shows the year/make/model
-        // dropdowns instead. A decoded vehicle stays decoded underneath
-        // and is the pick again as soon as VIN mode returns.
+        var vinBody = document.getElementById('vinBody');
+        var step1Title = document.getElementById('step1-h');
+        var step1Sub = document.getElementById('step1-sub');
+        // Two-way toggle in the Step 1 header: VIN mode ⇄ no-VIN mode.
+        // The header and the whole body swap together — no-VIN mode hides
+        // the entire VIN body (scan button, sticker help, divider, VIN
+        // field block, decoded line) and shows only the year/make/model
+        // dropdowns under an “Enter YMM” header. A decoded vehicle stays
+        // decoded underneath and is the pick again as soon as VIN mode
+        // returns.
         function setNoVinMode(on) {
           noVinMode = on;
-          vinEntry.hidden = on;
+          if (on) stopScan();
+          vinBody.hidden = on;
           ymmWrap.hidden = !on;
+          step1Title.textContent = on ? 'Enter YMM' : 'Scan VIN';
+          step1Sub.textContent = on ? 'Enter Year, Make & Model' : 'Take a photo of the door jamb sticker';
           noVinBtn.setAttribute('aria-expanded', on ? 'true' : 'false');
-          if (noVinLabel) noVinLabel.textContent = on ? 'I have VIN' : 'I don’t have the VIN';
+          noVinBtn.textContent = on ? 'I have VIN' : 'I have no VIN';
           refresh();
         }
         noVinBtn.addEventListener('click', function () { setNoVinMode(!noVinMode); });
