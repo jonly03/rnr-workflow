@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="dark" />
     <link rel="icon" href="data:," />
-    <title>Get Quote — R&amp;R Finest Auto Glass</title>
+    <title>Get Quote — R&amp;R's Finest Auto Glass</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
@@ -65,8 +65,13 @@
       }
       .hero .brandline {
         font-size: .82rem; font-weight: 700;
-        letter-spacing: .28em; text-transform: uppercase;
-        color: #b9c4d8; margin: 0 0 14px;
+        letter-spacing: .28em;
+        color: #b9c4d8; margin: 0 0 6px;
+      }
+      .hero .tagline {
+        font-size: .78rem; font-weight: 600;
+        letter-spacing: .22em;
+        color: var(--muted); margin: 0 0 14px;
       }
       .hero h1 { font-size: 2rem; line-height: 1.15; font-weight: 800; color: #fff; }
       .hero p { color: var(--muted); margin: 12px 0 0; font-size: 1.05rem; line-height: 1.55; }
@@ -331,7 +336,8 @@
   <body>
     <main class="wrap">
       <header class="hero">
-        <p class="brandline">R&amp;R Finest Auto Glass</p>
+        <p class="brandline">R&amp;R's Finest Auto Glass</p>
+        <p class="tagline">Remove • Replace • Install</p>
         <h1>Get Auto Glass Quote in 30 min</h1>
         <p class="subhead">In 2 quick steps</p>
       </header>
@@ -715,7 +721,7 @@
 
           <div class="result" id="sendSuccess" role="status" aria-live="polite">
             <h3>Request sent ✓</h3>
-            <p>Thanks — your request is on its way to R&amp;R Finest Auto Glass. We’ll reply by email to <strong id="successEmail"></strong> with your quote.</p>
+            <p>Thanks — your request is on its way to R&amp;R's Finest Auto Glass. We’ll reply by email to <strong id="successEmail"></strong> with your quote.</p>
             <pre id="successSummary"></pre>
           </div>
 
@@ -733,7 +739,7 @@
       </form>
 
       <footer>
-        R&amp;R Finest Auto Glass · Roxbury, Boston · <a href="tel:+18572661284">857-266-1284</a><br />
+        R&amp;R's Finest Auto Glass · Roxbury, Boston · <a href="tel:+18572661284">857-266-1284</a><br />
         <a href="https://rrsfinestautoglass.com/r-r-s-finest-auto-glass.html">Back to rrsfinestautoglass.com</a>
       </footer>
     </main>
@@ -1686,7 +1692,7 @@
         if (directMode) {
           document.getElementById('mailDefault').textContent = 'Send my request';
           document.getElementById('sendSub').textContent = 'One tap — your request is sent straight from this page, no email app needed. We reply by email to the address below, with your quote as a PDF.';
-          document.getElementById('mailNote').textContent = 'Sent directly from this page. R&R replies to the email address you gave above.';
+          document.getElementById('mailNote').textContent = 'Sent directly from this page. R&R\u2019s Finest Auto Glass replies to the email address you gave above.';
         }
         refreshSendGate();
 
