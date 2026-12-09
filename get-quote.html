@@ -89,16 +89,14 @@
       .step-sub { color: var(--muted); font-size: 1rem; margin: 0 0 20px; }
 
       /* ---------- Step 1 header: big numeral ---------- */
-      .step-head { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 22px; flex-wrap: wrap; }
+      .step-head { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 22px; }
       .step-head-text { flex: 1 1 auto; min-width: 0; }
-      .mode-toggle {
-        margin-left: auto; flex: 0 0 auto; align-self: flex-start;
-        background: transparent; color: var(--ink);
-        border: 1.5px solid var(--line); border-radius: 999px;
-        padding: 8px 16px; min-height: 2.4rem;
-        font-weight: 600; font-size: .92rem; cursor: pointer; white-space: nowrap;
-      }
-      .mode-toggle:hover { border-color: var(--muted-2); }
+      /* Mode toggle: its own centered row under the step description,
+         styled like the “Where’s the sticker?” link — borderless,
+         underlined text (underline via CSS so it survives the JS
+         swapping the button’s textContent). */
+      .mode-toggle-row { text-align: center; margin: -6px 0 16px; }
+      .mode-toggle { text-decoration: underline; text-underline-offset: 3px; }
       #vinBody[hidden] { display: none; }
       .step-num {
         font-size: 4.6rem; font-weight: 800; line-height: .85;
@@ -367,7 +365,10 @@
               <h2 class="step-title" id="step1-h">Scan VIN</h2>
               <p class="step-sub" id="step1-sub">Take a photo of the door jamb sticker</p>
             </div>
-            <button type="button" class="mode-toggle" id="noVinBtn" aria-expanded="false">I have no VIN</button>
+          </div>
+
+          <div class="mode-toggle-row">
+            <button type="button" class="link-btn mode-toggle" id="noVinBtn" aria-expanded="false">I have no VIN</button>
           </div>
 
           <div id="vinBody">
@@ -1364,7 +1365,7 @@
         var vinBody = document.getElementById('vinBody');
         var step1Title = document.getElementById('step1-h');
         var step1Sub = document.getElementById('step1-sub');
-        // Two-way toggle in the Step 1 header: VIN mode ⇄ no-VIN mode.
+        // Two-way toggle in its own row under the Step 1 header: VIN mode ⇄ no-VIN mode.
         // The header and the whole body swap together — no-VIN mode hides
         // the entire VIN body (scan button, sticker help, divider, VIN
         // field block, decoded line) and shows only the year/make/model
