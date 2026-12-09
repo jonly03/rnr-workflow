@@ -115,6 +115,9 @@
       .status-line.ok { color: var(--ok-ink); }
       .status-line.err { color: var(--err-ink); }
       .status-line.busy { color: var(--warn-ink); }
+      #vinEntry[hidden] { display: none; }
+      .decoded-line { font-size: 1rem; font-weight: 700; color: var(--ok-ink); margin: 12px 0 0; }
+      .decoded-line[hidden] { display: none; }
 
       label.f-label { display: block; font-weight: 700; font-size: 1.02rem; margin: 24px 0 9px; color: var(--ink); }
       label.f-label .dim { color: var(--muted); font-weight: 500; }
@@ -421,28 +424,7 @@
             <p class="sticker-caption">Driver’s door frame — where the door latches</p>
           </div>
 
-          <!-- Decoded vehicle / Other vehicle radio cards -->
-          <div class="vehicle-choices" id="vehicleChoices" hidden>
-            <label class="veh-opt" id="decodedOpt">
-              <span class="veh-pill">
-                <input type="radio" name="vehicleChoice" value="decoded" />
-                <span>
-                  <span class="veh-name" id="decodedName">—</span>
-                  <span class="veh-sub" id="decodedSub"></span>
-                </span>
-              </span>
-            </label>
-            <label class="veh-opt">
-              <span class="veh-pill">
-                <input type="radio" name="vehicleChoice" value="other" />
-                <span>
-                  <span class="veh-name" style="font-weight:700;">Other vehicle</span>
-                  <span class="veh-sub">Pick the year, make and model below instead.</span>
-                </span>
-              </span>
-            </label>
-          </div>
-
+          <div id="vinEntry">
           <div class="divider">or type it</div>
 
           <label class="f-label" for="vin">VIN <span class="dim">(17 characters)</span></label>
@@ -487,6 +469,8 @@
             <p class="vin-count" id="vinCount"></p>
           </div>
           <p class="status-line" id="vinMsg" aria-live="polite"></p>
+          <p class="decoded-line" id="decodedLine" hidden></p>
+          </div>
 
           <div style="margin-top:14px;">
             <button type="button" class="btn btn-outline btn-small" id="noVinBtn" aria-expanded="false"><u>I don’t have the VIN</u></button>
@@ -779,9 +763,8 @@
         var vinCount = document.getElementById('vinCount');
         var vinMsg = document.getElementById('vinMsg');
         var scanMsg = document.getElementById('scanMsg');
-        var vehicleChoices = document.getElementById('vehicleChoices');
-        var decodedName = document.getElementById('decodedName');
-        var decodedSub = document.getElementById('decodedSub');
+        var vinEntry = document.getElementById('vinEntry');
+        var decodedLine = document.getElementById('decodedLine');
         var ymmYear = document.getElementById('ymmYear');
         var ymmMake = document.getElementById('ymmMake');
         var ymmModel = document.getElementById('ymmModel');
@@ -807,6 +790,7 @@
 
         // ---------- State ----------
         var decoded = null;        // { vin, display, plain, sub }
+        var noVinMode = false;     // true when the customer picks year/make/model instead of using a VIN
         var decodedForVin = '';    // VIN the current decode belongs to
         var decodeTimer = null;
         var userEditedVin = false; // true once the customer types/edits in the VIN box
@@ -891,37 +875,26 @@
               var model = (row.Model || '').trim();
               if (!make || !model) {
                 decoded = null;
-                setVinMsg('err', 'We couldn’t decode that VIN. Double-check it, or choose “Other vehicle” below and pick the year, make and model.');
-                vehicleChoices.hidden = false;
-                checkOtherRadio();
+                decodedLine.hidden = true;
+                setVinMsg('err', 'We couldn’t decode that VIN. Double-check it, or tap “I don’t have the VIN” below and pick the year, make and model.');
                 refresh();
                 return;
               }
               var plain = [year, titleCase(make), model].filter(Boolean).join(' ');
               var extras = [row.Trim, row.BodyClass].filter(Boolean).join(' · ');
               decoded = { vin: vin, plain: plain, display: plain.toUpperCase(), sub: extras };
-              decodedName.textContent = decoded.display;
-              decodedSub.textContent = (extras ? extras + ' — ' : '') + 'VIN ' + vin;
-              vehicleChoices.hidden = false;
-              var radio = form.querySelector('input[name="vehicleChoice"][value="decoded"]');
-              if (radio) radio.checked = true;
-              setVinMsg('ok', '✓ That’s a ' + plain + '. Confirm it below, then continue.');
+              decodedLine.textContent = '✓ ' + plain + (extras ? ' · ' + extras : '') + ' — VIN ' + vin;
+              decodedLine.hidden = false;
+              setVinMsg('ok', '✓ That’s a ' + plain + '.');
               refresh();
             })
             .catch(function () {
               if (decodedForVin !== vin) return;
               decoded = null;
-              setVinMsg('err', 'The VIN lookup didn’t go through (connection issue). You can still pick “Other vehicle” and choose the year, make and model.');
-              vehicleChoices.hidden = false;
-              checkOtherRadio();
+              decodedLine.hidden = true;
+              setVinMsg('err', 'The VIN lookup didn’t go through (connection issue). You can still tap “I don’t have the VIN” and pick the year, make and model.');
               refresh();
             });
-        }
-
-        function checkOtherRadio() {
-          var radio = form.querySelector('input[name="vehicleChoice"][value="other"]');
-          if (radio && !form.querySelector('input[name="vehicleChoice"]:checked')) radio.checked = true;
-          if (radio && radio.checked) openYmm();
         }
 
         function setVinMsg(kind, text) {
@@ -935,9 +908,7 @@
         function clearDecoded() {
           decoded = null;
           decodedForVin = '';
-          vehicleChoices.hidden = true;
-          var checked = form.querySelector('input[name="vehicleChoice"]:checked');
-          if (checked) checked.checked = false;
+          decodedLine.hidden = true;
         }
 
         function acceptVin(vin, source) {
@@ -1371,25 +1342,21 @@
           stickerBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
         });
         var noVinBtn = document.getElementById('noVinBtn');
-        noVinBtn.addEventListener('click', function () {
-          // "I don't have the VIN" = the Other vehicle path.
-          vehicleChoices.hidden = false;
-          var radio = form.querySelector('input[name="vehicleChoice"][value="other"]');
-          if (radio) radio.checked = true;
-          openYmm();
+        var noVinLabel = noVinBtn.querySelector('u');
+        // Two-way toggle: VIN mode ⇄ no-VIN mode. No-VIN mode hides the
+        // whole VIN entry block (divider, label, field, counter/status,
+        // windshield plate figure) and shows the year/make/model
+        // dropdowns instead. A decoded vehicle stays decoded underneath
+        // and is the pick again as soon as VIN mode returns.
+        function setNoVinMode(on) {
+          noVinMode = on;
+          vinEntry.hidden = on;
+          ymmWrap.hidden = !on;
+          noVinBtn.setAttribute('aria-expanded', on ? 'true' : 'false');
+          if (noVinLabel) noVinLabel.textContent = on ? 'I have VIN' : 'I don’t have the VIN';
           refresh();
-        });
-        function openYmm() {
-          ymmWrap.hidden = false;
-          noVinBtn.setAttribute('aria-expanded', 'true');
         }
-        form.addEventListener('change', function (e) {
-          if (e.target && e.target.name === 'vehicleChoice' && e.target.value === 'other') openYmm();
-          if (e.target && e.target.name === 'vehicleChoice' && e.target.value === 'decoded') {
-            // keep YMM available but the decoded card is the pick
-          }
-          refresh();
-        });
+        noVinBtn.addEventListener('click', function () { setNoVinMode(!noVinMode); });
 
         // ---------- Year / Make / Model dropdowns ----------
         var MAKES = ['Acura','Audi','BMW','Buick','Cadillac','Chevrolet','Chrysler','Dodge','Ford','GMC','Genesis','Honda','Hyundai','Infiniti','Jaguar','Jeep','Kia','Land Rover','Lexus','Lincoln','Mazda','Mercedes-Benz','Mini','Mitsubishi','Nissan','Porsche','Ram','Rivian','Subaru','Tesla','Toyota','Volkswagen','Volvo','Other'];
@@ -1465,18 +1432,18 @@
         ymmModelText.addEventListener('input', refresh);
 
         // ---------- Vehicle resolution ----------
-        function vehicleChoice() {
-          var checked = form.querySelector('input[name="vehicleChoice"]:checked');
-          return checked ? checked.value : '';
-        }
+        // The decoded vehicle is the pick in VIN mode; in no-VIN mode the
+        // year/make/model dropdowns are the pick instead.
         function resolvedVehicle() {
-          var choice = vehicleChoice();
-          if (choice === 'decoded' && decoded) {
-            return { display: decoded.display, plain: decoded.plain, vin: decoded.vin, viaVin: true };
+          if (noVinMode) {
+            if (ymmComplete()) {
+              var s = ymmString();
+              return { display: s.toUpperCase(), plain: s, vin: '', viaVin: false };
+            }
+            return null;
           }
-          if (choice === 'other' && ymmComplete()) {
-            var s = ymmString();
-            return { display: s.toUpperCase(), plain: s, vin: '', viaVin: false };
+          if (decoded) {
+            return { display: decoded.display, plain: decoded.plain, vin: decoded.vin, viaVin: true };
           }
           return null;
         }
