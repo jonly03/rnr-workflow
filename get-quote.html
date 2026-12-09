@@ -361,7 +361,7 @@
         <!-- ============ STEP 1 ============ -->
         <section class="step-card" id="step1" aria-labelledby="step1-h">
           <div class="mode-toggle-row">
-            <button type="button" class="link-btn mode-toggle" id="noVinBtn" aria-expanded="false">I have no VIN</button>
+            <button type="button" class="link-btn mode-toggle" id="noVinBtn" aria-expanded="false">Don't have a VIN?</button>
           </div>
           <div class="step-head">
             <span class="step-num" aria-hidden="true">1</span>
@@ -872,7 +872,7 @@
               if (!make || !model) {
                 decoded = null;
                 decodedLine.hidden = true;
-                setVinMsg('err', 'We couldn’t decode that VIN. Double-check it, or tap “I have no VIN” at the top and pick the year, make and model.');
+                setVinMsg('err', 'We couldn’t decode that VIN. Double-check it, or tap “Don’t have a VIN?” at the top and pick the year, make and model.');
                 refresh();
                 return;
               }
@@ -888,7 +888,7 @@
               if (decodedForVin !== vin) return;
               decoded = null;
               decodedLine.hidden = true;
-              setVinMsg('err', 'The VIN lookup didn’t go through (connection issue). You can still tap “I have no VIN” at the top and pick the year, make and model.');
+              setVinMsg('err', 'The VIN lookup didn’t go through (connection issue). You can still tap “Don’t have a VIN?” at the top and pick the year, make and model.');
               refresh();
             });
         }
@@ -1367,7 +1367,7 @@
           step1Title.textContent = on ? 'Enter YMM' : 'Scan VIN';
           step1Sub.textContent = on ? 'Enter Year, Make & Model' : 'Take a photo of the door jamb sticker';
           noVinBtn.setAttribute('aria-expanded', on ? 'true' : 'false');
-          noVinBtn.textContent = on ? 'I have VIN' : 'I have no VIN';
+          noVinBtn.textContent = on ? 'I have a VIN' : 'Don\'t have a VIN?';
           refresh();
         }
         noVinBtn.addEventListener('click', function () { setNoVinMode(!noVinMode); });
