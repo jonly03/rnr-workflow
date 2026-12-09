@@ -10,6 +10,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.0.5/dist/tesseract.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
     <style>
       :root {
         color-scheme: dark;
@@ -368,7 +369,7 @@
           <div class="divider">or type it</div>
 
           <label class="f-label" for="vin">VIN <span class="dim">(17 characters)</span></label>
-          <input type="text" id="vin" name="vin" maxlength="17" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="17 CHARACTERS — ON THE DOOR JAMB STICKER…" />
+          <input type="text" id="vin" name="vin" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="17 CHARACTERS — ON THE DOOR JAMB STICKER…" />
           <div class="vin-meta">
             <p class="helper" style="margin-top:10px;">Your VIN is the fastest way to get your glass right — we decode it as soon as it’s complete.</p>
             <p class="vin-count" id="vinCount"></p>
@@ -653,6 +654,7 @@
         var decoded = null;        // { vin, display, plain, sub }
         var decodedForVin = '';    // VIN the current decode belongs to
         var decodeTimer = null;
+        var userEditedVin = false; // true once the customer types/edits in the VIN box
         var scanStream = null;
         var scanTimer = null;
         var scanning = false;
@@ -775,6 +777,13 @@
           scanMsg.className = 'status-line ' + kind;
           scanMsg.textContent = text;
         }
+        function clearDecoded() {
+          decoded = null;
+          decodedForVin = '';
+          vehicleChoices.hidden = true;
+          var checked = form.querySelector('input[name="vehicleChoice"]:checked');
+          if (checked) checked.checked = false;
+        }
 
         function acceptVin(vin, source) {
           vinInput.value = vin;
@@ -867,7 +876,7 @@
             });
         });
 
-        // ---------- Photo of the sticker: barcode first, then on-device OCR ----------
+        // ---------- Photo of the sticker: barcode first (ZXing), then on-device OCR ----------
         var photoInput = document.getElementById('vinPhotoRead');
         document.getElementById('photoReadBtn').addEventListener('click', function () { photoInput.click(); });
         photoInput.addEventListener('change', function () {
@@ -879,59 +888,257 @@
           readVinFromImage(file);
         });
 
+        // Find the best VIN candidate in a block of text. A 17-character VIN
+        // with a valid check digit wins; otherwise a 17 that doesn't check
+        // out, then a clean 16 (one character short). Candidates come from
+        // whole tokens in the text, plus the run of characters right after
+        // a "VIN" label (which covers a VIN glued to neighbouring words).
+        // Unanchored sliding windows are never trusted: with ~1 in 11 random
+        // strings passing the check digit, they invent VINs that aren't there.
+        // OCR confusions I/O/Q are mapped to 1/0/0 before judging (VINs
+        // never use those letters).
+        function bestVinCandidate(text, source) {
+          if (!text) return null;
+          var upper = String(text).toUpperCase();
+          var seen = {};
+          var found = [];
+          function consider(str, rank) {
+            var fixed = str.replace(/I/g, '1').replace(/O/g, '0').replace(/Q/g, '0');
+            if (!/^[A-HJ-NPR-Z0-9]+$/.test(fixed)) return;
+            if (fixed.length === 16 || fixed.length === 17) {
+              if (!seen[fixed]) { seen[fixed] = true; found.push({ vin: fixed, rank: rank }); }
+            } else if (fixed.length > 17) {
+              // Over-length read (characters glued onto the VIN): never
+              // slice a 17-char window out of it. A window can pass the
+              // check digit by chance (~1 in 11) and name the wrong
+              // vehicle. Keep the whole token as a near-miss only — at
+              // 18+ characters it can never be valid, so it can only
+              // reach guided repair, where the customer confirms it
+              // against the sticker. The one window that is trusted is
+              // the label-anchored one below: the 17 characters right
+              // after a "VIN" label, passed to consider() at length 17.
+              if (!seen[fixed]) { seen[fixed] = true; found.push({ vin: fixed, rank: rank }); }
+            }
+          }
+          var tokens = upper.split(/[^A-Z0-9]+/);
+          for (var t = 0; t < tokens.length; t++) {
+            if (tokens[t].length >= 16 && tokens[t].length <= 19) consider(tokens[t], 2);
+          }
+          var cleaned = upper.replace(/[^A-Z0-9]/g, '');
+          var vinIdx = cleaned.lastIndexOf('VIN');
+          if (vinIdx >= 0 && cleaned.length - vinIdx - 3 >= 16) consider(cleaned.substr(vinIdx + 3, 17), 1);
+          var best = null;
+          for (var i = 0; i < found.length; i++) {
+            var c = found[i];
+            c.valid = c.vin.length === 17 && vinCheckDigitOk(c.vin);
+            c.source = source;
+            c.score = c.valid ? (c.rank === 2 ? 100 : 90) : (c.vin.length === 17 ? (c.rank === 2 ? 50 : 35) : 40);
+            if (!best || c.score > best.score) best = c;
+          }
+          return best;
+        }
+        function pickBest(a, b) {
+          if (!a) return b || null;
+          if (!b) return a;
+          if (a.valid !== b.valid) return a.valid ? a : b;
+          return b.score > a.score ? b : a;
+        }
+
         function readVinFromImage(file) {
           var url = URL.createObjectURL(file);
           var img = new Image();
           img.onload = function () {
-            var tryOcr = function () { ocrImage(img, url); };
-            if ('BarcodeDetector' in window && window.createImageBitmap) {
-              window.createImageBitmap(file).then(function (bitmap) {
-                var detector = new window.BarcodeDetector({ formats: ['code_39', 'code_128', 'data_matrix', 'qr_code', 'pdf417'] });
-                return detector.detect(bitmap).then(function (codes) {
-                  for (var i = 0; i < codes.length; i++) {
-                    var vin = extractVin(codes[i].rawValue || '');
-                    if (vin) { acceptVin(vin, 'photo barcode'); return true; }
-                  }
-                  return false;
-                });
-              }).then(function (found) { if (!found) tryOcr(); })
-                .catch(function () { tryOcr(); });
-            } else {
-              tryOcr();
-            }
+            decodeBarcodeFromPhoto(img).then(function (barcodeCand) {
+              if (barcodeCand && barcodeCand.valid) { finishPhotoRead(barcodeCand, url); return; }
+              ocrPhoto(img, url, barcodeCand);
+            }, function () { ocrPhoto(img, url, null); });
           };
           img.onerror = function () {
+            URL.revokeObjectURL(url);
             setScanMsg('err', 'That photo couldn’t be opened. Try again, or type the VIN below.');
           };
           img.src = url;
         }
 
-        function ocrImage(img, url) {
+        // Barcode first: the sticker's Code 39 barcode is exact, OCR is not.
+        // ZXing decodes entirely on-device — the photo is never uploaded.
+        function decodeBarcodeFromPhoto(img) {
+          if (!window.ZXing || !window.ZXing.BrowserMultiFormatReader) return Promise.resolve(null);
+          var reader;
+          try {
+            var hints = new Map();
+            hints.set(window.ZXing.DecodeHintType.TRY_HARDER, true);
+            hints.set(window.ZXing.DecodeHintType.POSSIBLE_FORMATS, [
+              window.ZXing.BarcodeFormat.CODE_39,
+              window.ZXing.BarcodeFormat.CODE_128,
+              window.ZXing.BarcodeFormat.DATA_MATRIX,
+              window.ZXing.BarcodeFormat.QR_CODE,
+              window.ZXing.BarcodeFormat.PDF_417
+            ]);
+            reader = new window.ZXing.BrowserMultiFormatReader(hints);
+          } catch (e) {
+            return Promise.resolve(null);
+          }
+          function attempt(imageEl) {
+            var p;
+            try {
+              p = reader.decodeFromImageElement ? reader.decodeFromImageElement(imageEl) : reader.decodeFromImage(imageEl);
+            } catch (e) {
+              return Promise.resolve('');
+            }
+            return Promise.resolve(p).then(function (result) {
+              if (!result) return '';
+              return result.getText ? result.getText() : (result.text || '');
+            }, function () { return ''; });
+          }
+          return attempt(img).then(function (text) {
+            var cand = bestVinCandidate(text, 'barcode');
+            if (cand) return cand;
+            // Second try on an enlarged copy — soft or small photos decode better bigger.
+            var scale = 2200 / Math.max(img.naturalWidth || 0, 1);
+            if (!(scale > 1)) return null;
+            return new Promise(function (resolve) {
+              try {
+                var canvas = document.createElement('canvas');
+                canvas.width = Math.round(img.naturalWidth * scale);
+                canvas.height = Math.round(img.naturalHeight * scale);
+                var ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                var big = new Image();
+                big.onload = function () {
+                  attempt(big).then(function (text2) { resolve(bestVinCandidate(text2, 'barcode')); }, function () { resolve(null); });
+                };
+                big.onerror = function () { resolve(null); };
+                big.src = canvas.toDataURL('image/jpeg', 0.92);
+              } catch (e) { resolve(null); }
+            });
+          });
+        }
+
+        // Pre-process for OCR: scale to a readable size (up for small photos),
+        // stretch the contrast, and optionally threshold to pure black on
+        // white (Otsu). A white margin is added — OCR reads edges better.
+        function preprocessCanvas(img, binarize) {
+          var longEdge = Math.max(img.naturalWidth || 0, img.naturalHeight || 0) || 1;
+          var scale = 2600 / longEdge;
+          var w = Math.max(1, Math.round((img.naturalWidth || 1) * scale));
+          var h = Math.max(1, Math.round((img.naturalHeight || 1) * scale));
+          var pad = 24;
+          var canvas = document.createElement('canvas');
+          canvas.width = w + pad * 2;
+          canvas.height = h + pad * 2;
+          var ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, pad, pad, w, h);
+          var data;
+          try { data = ctx.getImageData(0, 0, canvas.width, canvas.height); } catch (e) { return canvas; }
+          var px = data.data;
+          var n = px.length / 4;
+          var gray = new Uint8ClampedArray(n);
+          var hist = [];
+          var i, g, t, min = 255, max = 0;
+          for (i = 0; i < 256; i++) hist.push(0);
+          for (i = 0; i < n; i++) {
+            g = (px[i * 4] * 299 + px[i * 4 + 1] * 587 + px[i * 4 + 2] * 114) / 1000;
+            gray[i] = g;
+            if (g < min) min = g;
+            if (g > max) max = g;
+          }
+          var range = Math.max(1, max - min);
+          for (i = 0; i < n; i++) hist[Math.round((gray[i] - min) * 255 / range)]++;
+          var sumAll = 0;
+          for (t = 0; t < 256; t++) sumAll += t * hist[t];
+          var sumB = 0, wB = 0, bestBetween = -1, thresh = 127;
+          for (t = 0; t < 256; t++) {
+            wB += hist[t];
+            if (wB === 0) continue;
+            var wF = n - wB;
+            if (wF === 0) break;
+            sumB += t * hist[t];
+            var mB = sumB / wB, mF = (sumAll - sumB) / wF;
+            var between = wB * wF * (mB - mF) * (mB - mF);
+            if (between > bestBetween) { bestBetween = between; thresh = t; }
+          }
+          for (i = 0; i < n; i++) {
+            var v = (gray[i] - min) * 255 / range;
+            var out = binarize ? (v > thresh ? 255 : 0) : Math.round(v);
+            px[i * 4] = out; px[i * 4 + 1] = out; px[i * 4 + 2] = out; px[i * 4 + 3] = 255;
+          }
+          ctx.putImageData(data, 0, 0);
+          return canvas;
+        }
+
+        function runOcr(canvas) {
+          if (!window.Tesseract) return Promise.reject(new Error('OCR unavailable'));
+          return window.Tesseract.recognize(canvas, 'eng').then(function (res) {
+            return (res && res.data && res.data.text) || '';
+          });
+        }
+
+        function ocrPhoto(img, url, barcodeCand) {
           if (!window.Tesseract) {
+            if (barcodeCand) { finishPhotoRead(barcodeCand, url); return; }
+            URL.revokeObjectURL(url);
             setScanMsg('err', 'Text reading isn’t available right now — type the VIN below instead.');
             return;
           }
-          // Downscale large photos so OCR stays fast on phones.
-          var maxDim = 1600;
-          var scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
-          var canvas = document.createElement('canvas');
-          canvas.width = Math.round(img.naturalWidth * scale);
-          canvas.height = Math.round(img.naturalHeight * scale);
-          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-          window.Tesseract.recognize(canvas, 'eng')
-            .then(function (res) {
-              var vin = extractVin(res && res.data ? res.data.text : '');
-              if (vin) {
-                acceptVin(vin, 'sticker photo');
-              } else {
-                setScanMsg('err', 'We couldn’t find a full 17-character VIN in that photo. Get closer, fill the frame with the sticker, avoid glare — or type the VIN below.');
-              }
-              URL.revokeObjectURL(url);
-            })
-            .catch(function () {
-              setScanMsg('err', 'Reading that photo didn’t work. Try again in better light, or type the VIN below.');
-              URL.revokeObjectURL(url);
+          setScanMsg('busy', 'No barcode read — reading the printed VIN from the photo…');
+          var first = null;
+          runOcr(preprocessCanvas(img, true)).then(function (text) {
+            first = bestVinCandidate(text, 'photo');
+            if (first && first.valid) { finishPhotoRead(pickBest(barcodeCand, first), url); return null; }
+            return runOcr(preprocessCanvas(img, false)).then(function (text2) {
+              finishPhotoRead(pickBest(pickBest(barcodeCand, first), bestVinCandidate(text2, 'photo')), url);
             });
+          }).catch(function () {
+            var best = pickBest(barcodeCand, first);
+            if (best) { finishPhotoRead(best, url); return; }
+            URL.revokeObjectURL(url);
+            setScanMsg('err', 'Reading that photo didn’t work. Try again in better light, or type the VIN below.');
+          });
+        }
+
+        function finishPhotoRead(cand, url) {
+          URL.revokeObjectURL(url);
+          if (!cand) {
+            setScanMsg('err', 'We couldn’t read a VIN from that photo. Get closer, fill the frame with the sticker and avoid glare — or type the VIN below.');
+            return;
+          }
+          // Once the customer has typed in the VIN box themselves, a photo
+          // result never overwrites what they entered.
+          if (userEditedVin && vinInput.value.trim()) {
+            setScanMsg(cand.valid ? 'ok' : 'busy',
+              'We read ' + cand.vin + ' from the photo, but you’ve typed a VIN yourself — we left yours in the box below.');
+            return;
+          }
+          if (cand.valid) {
+            userEditedVin = false;
+            acceptVin(cand.vin, cand.source === 'barcode' ? 'barcode in the photo' : 'sticker photo');
+            return;
+          }
+          guidedRepair(cand.vin);
+        }
+
+        // The read came up short or didn't check out: hand the customer the
+        // near-miss in the VIN box and ask them to fix it against the sticker.
+        function guidedRepair(vin) {
+          userEditedVin = false;
+          clearDecoded();
+          vinInput.value = vin;
+          updateVinCount();
+          var short = vin.length === 16;
+          setScanMsg('busy', short
+            ? 'We read most of the VIN from the photo, but it came up one character short: ' + vin + '. It’s in the VIN box below — compare it with the sticker and add the missing character there.'
+            : 'We read a VIN from the photo, but it didn’t check out — one character is probably wrong: ' + vin + '. It’s in the VIN box below — compare it with the sticker and fix it there.');
+          setVinMsg('busy', short
+            ? 'One character is missing — compare with the sticker and add it here. We’ll decode it as soon as it checks out.'
+            : 'One character looks wrong — compare with the sticker and fix it here. We’ll decode it as soon as it checks out.');
+          try { vinInput.focus({ preventScroll: true }); } catch (e) { vinInput.focus(); }
+          if (vinInput.scrollIntoView) vinInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          refresh();
         }
 
         // ---------- Manual VIN entry ----------
@@ -940,27 +1147,35 @@
           vinCount.textContent = v ? (v.length + ' of 17 characters' + (v.length === 17 ? ' — full VIN' : '')) : '';
         }
         vinInput.addEventListener('input', function () {
-          vinInput.value = vinInput.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
-          updateVinCount();
-          var v = vinInput.value.trim();
-          if (decoded && decoded.vin !== v) {
-            decoded = null;
-            decodedForVin = '';
-            vehicleChoices.hidden = true;
-            var checked = form.querySelector('input[name="vehicleChoice"]:checked');
-            if (checked) checked.checked = false;
+          // Sanitize to the VIN charset as they type: uppercase, I→1, O→0,
+          // Q→0 (VINs never use those letters), anything else stripped.
+          // The value is never truncated — extra characters stay visible so
+          // the customer can see them and take them out.
+          var raw = vinInput.value;
+          var clean = raw.toUpperCase().replace(/I/g, '1').replace(/O/g, '0').replace(/Q/g, '0').replace(/[^A-Z0-9]/g, '');
+          if (clean !== raw) {
+            var pos = (typeof vinInput.selectionStart === 'number') ? vinInput.selectionStart : clean.length;
+            vinInput.value = clean;
+            try { vinInput.setSelectionRange(Math.min(pos, clean.length), Math.min(pos, clean.length)); } catch (e) { /* older browsers */ }
           }
-          if (decodeTimer) clearTimeout(decodeTimer);
+          userEditedVin = clean.length > 0;
+          updateVinCount();
+          var v = clean;
+          if (decodedForVin && decodedForVin !== v) {
+            if (decoded) clearDecoded(); else decodedForVin = '';
+          }
           if (v.length === 17) {
-            var problem = vinProblem(v);
-            if (problem) {
-              setVinMsg('err', problem);
+            if (vinCheckDigitOk(v)) {
+              // Decode the moment the box holds a complete VIN that checks out.
+              if (v !== decodedForVin) {
+                setVinMsg('busy', 'Full VIN entered — decoding…');
+                decodeVin(v);
+              }
             } else {
-              setVinMsg('busy', 'Full VIN entered — decoding…');
-              decodeTimer = setTimeout(function () { decodeVin(v); }, 450);
+              setVinMsg('err', 'That VIN doesn’t check out — one character may be wrong. Compare it with the sticker on the door jamb.');
             }
-          } else if (v.length > 0) {
-            setVinMsg('', '');
+          } else if (v.length > 17) {
+            setVinMsg('err', 'That’s ' + v.length + ' characters — a VIN has exactly 17. Delete the extra one' + (v.length > 18 ? 's' : '') + '.');
           } else {
             setVinMsg('', '');
           }
