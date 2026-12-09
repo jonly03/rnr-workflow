@@ -293,7 +293,6 @@
       .summary dd { margin: 0; font-weight: 700; color: #fff; word-break: break-word; }
       .summary dd.mono { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .92rem; letter-spacing: .04em; }
 
-      .mail-note { color: var(--muted); font-size: .95rem; margin: 12px 0 0; text-align: center; }
       a.btn-primary.disabled {
         background: var(--accent-dim); border-color: var(--accent-dim);
         color: #a49ee0; cursor: not-allowed; pointer-events: none;
@@ -322,7 +321,6 @@
       .badge-outlook { background: #0f5fa8; }
       .badge-yahoo { background: #5f259f; }
       .mail-btn .m-name { font-weight: 700; font-size: 1.08rem; display: block; }
-      .mail-btn .m-sub { color: var(--muted); font-size: .88rem; display: block; margin-top: 1px; }
       .mail-btn .chev { margin-left: auto; color: var(--muted-2); font-size: 1.3rem; }
 
       /* ---------- Insurance claim block (send screen) ---------- */
@@ -618,7 +616,6 @@
             <span class="step-num" aria-hidden="true">3</span>
             <div class="step-head-text">
               <h2 class="step-title" id="send-h">Send your request</h2>
-              <p class="step-sub" id="sendSub">One tap — your own email app opens with the request filled in and ready. Just press send there. We reply to the address you send from, with your quote as a PDF.</p>
             </div>
           </div>
 
@@ -681,24 +678,23 @@
           </div>
 
           <a class="btn btn-primary btn-big" id="mailDefault" href="#">Email my request</a>
-          <p class="mail-note" id="mailNote">Opens the email app already set up on this device — Apple Mail, Gmail, Outlook, whichever one you use.</p>
 
           <div class="alt-mail">
             <button type="button" class="btn btn-outline btn-small" id="altMailToggle" aria-expanded="false" aria-controls="altMailList"><u>Use a different email app</u></button>
             <div class="mail-list" id="altMailList" hidden>
               <a class="mail-btn" id="mailGmail" href="#" target="_blank" rel="noopener">
                 <span class="badge badge-gmail" aria-hidden="true">G</span>
-                <span><span class="m-name">Gmail</span><span class="m-sub">Opens a prefilled Gmail compose in your browser</span></span>
+                <span><span class="m-name">Gmail</span></span>
                 <span class="chev" aria-hidden="true">›</span>
               </a>
               <a class="mail-btn" id="mailOutlook" href="#" target="_blank" rel="noopener">
                 <span class="badge badge-outlook" aria-hidden="true">O</span>
-                <span><span class="m-name">Outlook</span><span class="m-sub">Opens a prefilled Outlook compose in your browser</span></span>
+                <span><span class="m-name">Outlook</span></span>
                 <span class="chev" aria-hidden="true">›</span>
               </a>
               <a class="mail-btn" id="mailYahoo" href="#" target="_blank" rel="noopener">
                 <span class="badge badge-yahoo" aria-hidden="true">Y</span>
-                <span><span class="m-name">Yahoo Mail</span><span class="m-sub">Opens a prefilled Yahoo Mail compose in your browser</span></span>
+                <span><span class="m-name">Yahoo Mail</span></span>
                 <span class="chev" aria-hidden="true">›</span>
               </a>
             </div>
@@ -1612,7 +1608,6 @@
         // ---------- Page-triggered send (when SEND_ENDPOINT is set) ----------
         function showSendSuccess(payload, vehicle, glass) {
           document.getElementById('mailDefault').style.display = 'none';
-          document.getElementById('mailNote').style.display = 'none';
           result.classList.remove('show');
           document.getElementById('successEmail').textContent = payload.email;
           document.getElementById('successSummary').textContent =
@@ -1695,12 +1690,11 @@
           });
         });
 
-        // Direct mode wording: the request leaves from this page, so the
-        // send screen says so. With SEND_ENDPOINT empty nothing changes.
+        // Direct mode: the request leaves from this page, so the main
+        // button reads as a direct send. With SEND_ENDPOINT empty
+        // nothing changes.
         if (directMode) {
           document.getElementById('mailDefault').textContent = 'Send my request';
-          document.getElementById('sendSub').textContent = 'One tap — your request is sent straight from this page, no email app needed. We reply by email to the address below, with your quote as a PDF.';
-          document.getElementById('mailNote').textContent = 'Sent directly from this page. R&R\u2019s Finest Auto Glass replies to the email address you gave above.';
         }
         refreshSendGate();
 
