@@ -91,11 +91,12 @@
       /* ---------- Step 1 header: big numeral ---------- */
       .step-head { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 22px; }
       .step-head-text { flex: 1 1 auto; min-width: 0; }
-      /* Mode toggle: its own centered row under the step description,
-         styled like the “Where’s the sticker?” link — borderless,
-         underlined text (underline via CSS so it survives the JS
-         swapping the button’s textContent). */
-      .mode-toggle-row { text-align: center; margin: -6px 0 16px; }
+      /* Mode toggle: its own centered row at the very top of Step 1,
+         above the whole step heading block, styled like the “Where’s
+         the sticker?” link — borderless, underlined text (underline
+         via CSS so it survives the JS swapping the button’s
+         textContent). */
+      .mode-toggle-row { text-align: center; margin: 0 0 14px; }
       .mode-toggle { text-decoration: underline; text-underline-offset: 3px; }
       #vinBody[hidden] { display: none; }
       .step-num {
@@ -359,16 +360,15 @@
       <form id="intake" novalidate>
         <!-- ============ STEP 1 ============ -->
         <section class="step-card" id="step1" aria-labelledby="step1-h">
+          <div class="mode-toggle-row">
+            <button type="button" class="link-btn mode-toggle" id="noVinBtn" aria-expanded="false">I have no VIN</button>
+          </div>
           <div class="step-head">
             <span class="step-num" aria-hidden="true">1</span>
             <div class="step-head-text">
               <h2 class="step-title" id="step1-h">Scan VIN</h2>
               <p class="step-sub" id="step1-sub">Take a photo of the door jamb sticker</p>
             </div>
-          </div>
-
-          <div class="mode-toggle-row">
-            <button type="button" class="link-btn mode-toggle" id="noVinBtn" aria-expanded="false">I have no VIN</button>
           </div>
 
           <div id="vinBody">
@@ -560,19 +560,6 @@
                   <rect x="84" y="66" width="14" height="8" rx="3" fill="#0b1326"/>
                 </svg>
                 <span class="g-label">Back Glass</span>
-              </span>
-            </label>
-
-            <label class="glass-card">
-              <input type="radio" name="glassMain" value="Sunroof / Moonroof" />
-              <span class="g-inner">
-                <svg viewBox="0 0 120 84" role="img" aria-label="Top of a car with the sunroof highlighted">
-                  <rect x="36" y="4" width="48" height="76" rx="17" fill="#1b2742" stroke="#3b4c74" stroke-width="2"/>
-                  <polygon points="44,10 76,10 72,22 48,22" fill="#2a3a5f" stroke="#3b4c74" stroke-width="1.5"/>
-                  <rect x="47" y="28" width="26" height="20" rx="4" fill="#7db4ff" stroke="#bcd8ff" stroke-width="1.5"/>
-                  <polygon points="48,62 72,62 76,74 44,74" fill="#2a3a5f" stroke="#3b4c74" stroke-width="1.5"/>
-                </svg>
-                <span class="g-label">Sunroof / Moonroof</span>
               </span>
             </label>
 
