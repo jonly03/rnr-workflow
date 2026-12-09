@@ -130,6 +130,7 @@
 
       .note { color: var(--muted); font-size: .98rem; margin: 18px 0 0; }
       .helper { color: var(--muted); font-size: 1rem; margin: 14px 0 0; }
+      .field-help { color: var(--muted); font-size: .85rem; margin: 6px 0 0; }
       .status-line { font-size: .95rem; margin: 12px 0 0; min-height: 1.4em; }
       .status-line.ok { color: var(--ok-ink); }
       .status-line.err { color: var(--err-ink); }
@@ -658,17 +659,20 @@
           <div class="field">
             <label class="f-label" for="custName">Your name <span class="dim">(optional — or type it in the email)</span></label>
             <input type="text" id="custName" autocomplete="name" placeholder="First and last name" />
+            <p class="field-help">Full name required. Used as signature</p>
           </div>
 
           <div class="field">
             <label class="f-label" for="custEmail">Your email <span class="dim">(required — our quote reply goes here)</span></label>
             <input type="email" id="custEmail" autocomplete="email" placeholder="you@example.com" />
+            <p class="field-help">Email required. Quote sent there</p>
             <p class="status-line err" id="emailMsg" aria-live="polite"></p>
           </div>
 
           <div class="field">
             <label class="f-label" for="custLocation">Service location <span class="dim">(optional — where the vehicle will be)</span></label>
             <input type="text" id="custLocation" autocomplete="off" placeholder="City or town — or a street address" />
+            <p class="field-help">Service location required. Where vehicle will be</p>
           </div>
 
           <div class="hp-wrap" aria-hidden="true">
@@ -1552,18 +1556,29 @@
         function emailValid() {
           return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(emailInput.value.trim());
         }
-        // Sending stays disabled until the email address checks out —
-        // page-triggered sending has no mail app to reply from, so the
-        // address has to come from the form itself.
+        function nameValid() {
+          // Full name — first and last, at least two words.
+          return nameInput.value.trim().split(/\s+/).filter(Boolean).length >= 2;
+        }
+        function locationValid() {
+          return locationInput.value.trim() !== '';
+        }
+        function sendReady() {
+          return nameValid() && emailValid() && locationValid();
+        }
+        // Sending stays disabled until the name, email address and
+        // service location all check out — page-triggered sending has
+        // no mail app to reply from, so the details have to come from
+        // the form itself.
         function refreshSendGate() {
-          var ready = emailValid();
+          var ready = sendReady();
           ['mailDefault', 'mailGmail', 'mailOutlook', 'mailYahoo'].forEach(function (id) {
             var el = document.getElementById(id);
             if (!el) return;
             if (ready) { el.classList.remove('disabled'); el.removeAttribute('aria-disabled'); }
             else { el.classList.add('disabled'); el.setAttribute('aria-disabled', 'true'); }
           });
-          emailMsg.textContent = (emailInput.value.trim() && !ready)
+          emailMsg.textContent = (emailInput.value.trim() && !emailValid())
             ? 'That doesn’t look like an email address — double-check it, since our quote reply goes there.'
             : '';
         }
@@ -1631,7 +1646,13 @@
           var vehicle = resolvedVehicle();
           var glass = glassSelection();
           if (!vehicle || !glass) return;
-          if (!emailValid()) { refreshSendGate(); emailInput.focus(); return; }
+          if (!sendReady()) {
+            refreshSendGate();
+            if (!nameValid()) nameInput.focus();
+            else if (!emailValid()) emailInput.focus();
+            else locationInput.focus();
+            return;
+          }
           var payload = {
             vin: vehicle.viaVin ? vehicle.vin : '',
             glass: glass,
@@ -1672,10 +1693,12 @@
         }
         ['mailDefault', 'mailGmail', 'mailOutlook', 'mailYahoo'].forEach(function (id) {
           document.getElementById(id).addEventListener('click', function (e) {
-            if (!emailValid()) {
+            if (!sendReady()) {
               e.preventDefault();
               refreshSendGate();
-              emailInput.focus();
+              if (!nameValid()) nameInput.focus();
+              else if (!emailValid()) emailInput.focus();
+              else locationInput.focus();
               return;
             }
             if (id === 'mailDefault' && directMode) {
