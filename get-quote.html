@@ -150,6 +150,8 @@
       .vin-meta { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
       .vin-count { font-size: .82rem; color: var(--muted-2); margin: 6px 0 0 auto; }
       .vin-plate-fig { margin: 12px 0 0; flex: 1 1 100%; }
+      .vin-plate-fig[hidden] { display: none; }
+      .vin-meta .link-btn { flex: 1 1 100%; text-align: left; padding-left: 0; }
       .vin-plate-fig svg { width: 100%; height: auto; display: block; }
       .vin-plate-fig figcaption { text-align: center; margin: 8px 0 0; color: var(--muted); font-size: .92rem; line-height: 1.4; }
 
@@ -441,7 +443,8 @@
           <label class="f-label" for="vin">VIN <span class="dim">(17 characters)</span></label>
           <input type="text" id="vin" name="vin" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="17 CHARACTERS — ON THE DOOR JAMB STICKER…" />
           <div class="vin-meta">
-            <figure class="vin-plate-fig">
+            <button type="button" class="link-btn" id="vinLocBtn" aria-expanded="false"><u>Where is the VIN?</u></button>
+            <figure class="vin-plate-fig" id="vinPlateFig" hidden>
               <svg viewBox="0 0 360 176" role="img" aria-label="View from outside the car of the base of the windshield on the driver’s side. A small metal plate at the lower corner of the windshield is highlighted, with a zoomed view showing the VIN characters stamped on the plate.">
                 <!-- front of car, seen from outside -->
                 <g>
@@ -1357,6 +1360,15 @@
           stickerHint.hidden = !open;
           stickerBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
           stickerLabel.textContent = open ? 'Hide the sticker' : 'Where’s the sticker?';
+        });
+        var vinLocBtn = document.getElementById('vinLocBtn');
+        var vinPlateFig = document.getElementById('vinPlateFig');
+        var vinLocLabel = vinLocBtn.querySelector('u');
+        vinLocBtn.addEventListener('click', function () {
+          var open = vinPlateFig.hidden;
+          vinPlateFig.hidden = !open;
+          vinLocBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+          vinLocLabel.textContent = open ? 'Hide VIN' : 'Where is the VIN?';
         });
         var noVinBtn = document.getElementById('noVinBtn');
         var noVinLabel = noVinBtn.querySelector('u');
