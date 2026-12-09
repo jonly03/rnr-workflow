@@ -84,6 +84,15 @@
       .step-title { font-size: 1.35rem; font-weight: 700; color: #fff; margin-bottom: 8px; }
       .step-sub { color: var(--muted); font-size: 1rem; margin: 0 0 20px; }
 
+      /* ---------- Step 1 header: big numeral ---------- */
+      .step-head { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 22px; }
+      .step-num {
+        font-size: 4.6rem; font-weight: 800; line-height: .85;
+        color: var(--accent-2); flex: 0 0 auto;
+      }
+      .step-head .step-title { font-size: 2rem; font-weight: 800; line-height: 1.1; margin: 6px 0 6px; }
+      .step-head .step-sub { margin: 0; font-size: 1.05rem; }
+
       .btn {
         border-radius: 12px; cursor: pointer; font-weight: 700;
         display: inline-flex; align-items: center; justify-content: center; gap: 9px;
@@ -325,8 +334,13 @@
       <form id="intake" novalidate>
         <!-- ============ STEP 1 ============ -->
         <section class="step-card" id="step1" aria-labelledby="step1-h">
-          <h2 class="step-title" id="step1-h">Which vehicle is it?</h2>
-          <p class="step-sub">Scan the VIN on the driver’s door jamb sticker — we decode it on the spot, so no photos are needed.</p>
+          <div class="step-head">
+            <span class="step-num" aria-hidden="true">1</span>
+            <div>
+              <h2 class="step-title" id="step1-h">Scan VIN</h2>
+              <p class="step-sub">Take a photo of the door jamb sticker</p>
+            </div>
+          </div>
 
           <div class="scan-card">
             <h3>📷 Scan VIN</h3>
