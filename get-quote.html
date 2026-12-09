@@ -108,12 +108,12 @@
 
       label.f-label { display: block; font-weight: 700; font-size: 1.02rem; margin: 24px 0 9px; color: var(--ink); }
       label.f-label .dim { color: var(--muted); font-weight: 500; }
-      input[type="text"], input[type="tel"], select {
+      input[type="text"], input[type="tel"], input[type="email"], select {
         width: 100%; padding: 14px 15px;
         border: 1.5px solid var(--line); border-radius: 12px;
         background: var(--field); color: var(--ink);
       }
-      input[type="text"]:focus, input[type="tel"]:focus, select:focus {
+      input[type="text"]:focus, input[type="tel"]:focus, input[type="email"]:focus, select:focus {
         outline: 2px solid var(--accent-2); outline-offset: 1px; border-color: var(--accent-2);
       }
       input::placeholder { color: var(--muted-2); }
@@ -257,6 +257,13 @@
       .summary dd.mono { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .92rem; letter-spacing: .04em; }
 
       .mail-note { color: var(--muted); font-size: .95rem; margin: 12px 0 0; text-align: center; }
+      a.btn-primary.disabled {
+        background: var(--accent-dim); border-color: var(--accent-dim);
+        color: #a49ee0; cursor: not-allowed; pointer-events: none;
+      }
+      .mail-btn.disabled { opacity: .45; pointer-events: none; }
+      /* Honeypot: real customers never see or fill this field. */
+      .hp-wrap { position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; }
       .alt-mail { margin-top: 20px; text-align: center; }
       .alt-mail .mail-list { margin-top: 14px; text-align: left; }
       .mail-list[hidden] { display: none; }
@@ -523,7 +530,7 @@
         <!-- ============ SEND SCREEN ============ -->
         <section class="step-card" id="sendScreen" aria-labelledby="send-h" hidden>
           <h2 class="step-title" id="send-h">Send your request</h2>
-          <p class="step-sub">One tap — your own email app opens with the request filled in and ready. Just press send there. We reply to the address you send from, with your quote as a PDF.</p>
+          <p class="step-sub" id="sendSub">One tap — your own email app opens with the request filled in and ready. Just press send there. We reply to the address you send from, with your quote as a PDF.</p>
 
           <div class="summary">
             <dl>
@@ -567,12 +574,24 @@
           </div>
 
           <div class="field">
+            <label class="f-label" for="custEmail">Your email <span class="dim">(required — our quote reply goes here)</span></label>
+            <input type="email" id="custEmail" autocomplete="email" placeholder="you@example.com" />
+            <p class="status-line err" id="emailMsg" aria-live="polite"></p>
+          </div>
+
+          <div class="field">
             <label class="f-label" for="custLocation">Service location <span class="dim">(optional — where the vehicle will be)</span></label>
             <input type="text" id="custLocation" autocomplete="off" placeholder="City or town — or a street address" />
           </div>
 
+          <div class="hp-wrap" aria-hidden="true">
+            <label>Website (leave this blank)
+              <input type="text" id="hpWebsite" name="website" tabindex="-1" autocomplete="off" />
+            </label>
+          </div>
+
           <a class="btn btn-primary btn-big" id="mailDefault" href="#">Email my request</a>
-          <p class="mail-note">Opens the email app already set up on this device — Apple Mail, Gmail, Outlook, whichever one you use.</p>
+          <p class="mail-note" id="mailNote">Opens the email app already set up on this device — Apple Mail, Gmail, Outlook, whichever one you use.</p>
 
           <div class="alt-mail">
             <button type="button" class="btn btn-outline btn-small" id="altMailToggle" aria-expanded="false" aria-controls="altMailList"><u>Use a different email app</u></button>
@@ -596,9 +615,15 @@
           </div>
 
           <div class="result" id="result" role="status" aria-live="polite">
-            <h3>Your email app is opening…</h3>
-            <p>Everything below is already filled in. Just press send there and we’ll take it from there.</p>
+            <h3 id="resultTitle">Your email app is opening…</h3>
+            <p id="resultText">Everything below is already filled in. Just press send there and we’ll take it from there.</p>
             <pre id="resultSummary"></pre>
+          </div>
+
+          <div class="result" id="sendSuccess" role="status" aria-live="polite">
+            <h3>Request sent ✓</h3>
+            <p>Thanks — your request is on its way to R&amp;R Finest Auto Glass. We’ll reply by email to <strong id="successEmail"></strong> with your quote.</p>
+            <pre id="successSummary"></pre>
           </div>
 
           <div class="step-actions">
@@ -631,6 +656,17 @@
         // ============================================================
         var SHOP_INBOX = 'rrsdevtesting@gmail.com';
 
+        // ============================================================
+        // SEND_ENDPOINT — the page-triggered send endpoint. While this
+        // is an empty string (endpoint not yet deployed), the page
+        // behaves exactly as before: the customer's own email app
+        // sends the request (mailto). When it is set to the deployed
+        // endpoint URL, the main button POSTs the request fields as
+        // JSON instead, and only falls back to the email app if that
+        // POST fails.
+        // ============================================================
+        var SEND_ENDPOINT = '';
+
         var VPIC = 'https://vpic.nhtsa.dot.gov/api/vehicles/';
 
         var form = document.getElementById('intake');
@@ -650,11 +686,19 @@
         var subPanel = document.getElementById('subPanel');
         var subTitle = document.getElementById('subTitle');
         var nameInput = document.getElementById('custName');
+        var emailInput = document.getElementById('custEmail');
+        var emailMsg = document.getElementById('emailMsg');
         var locationInput = document.getElementById('custLocation');
         var insurerWrap = document.getElementById('insurerWrap');
         var insurerInput = document.getElementById('insurerClaim');
+        var hpInput = document.getElementById('hpWebsite');
         var result = document.getElementById('result');
+        var resultTitle = document.getElementById('resultTitle');
+        var resultText = document.getElementById('resultText');
         var resultSummary = document.getElementById('resultSummary');
+        var sendSuccess = document.getElementById('sendSuccess');
+        var directMode = SEND_ENDPOINT !== '';
+        var sending = false;
 
         // ---------- State ----------
         var decoded = null;        // { vin, display, plain, sub }
@@ -1397,6 +1441,7 @@
             'VIN: ' + (vehicle.viaVin ? vehicle.vin : 'NOT PROVIDED'),
             'Glass needed: ' + glass,
             'Name: ' + nameInput.value.trim(),
+            'Email: ' + emailInput.value.trim(),
             insuranceLine()
           ];
           var insurerText = insurerInput ? insurerInput.value.trim() : '';
@@ -1418,7 +1463,26 @@
           syncInsurerVisibility();
           updateMailLinks();
         }
+        function emailValid() {
+          return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(emailInput.value.trim());
+        }
+        // Sending stays disabled until the email address checks out —
+        // page-triggered sending has no mail app to reply from, so the
+        // address has to come from the form itself.
+        function refreshSendGate() {
+          var ready = emailValid();
+          ['mailDefault', 'mailGmail', 'mailOutlook', 'mailYahoo'].forEach(function (id) {
+            var el = document.getElementById(id);
+            if (!el) return;
+            if (ready) { el.classList.remove('disabled'); el.removeAttribute('aria-disabled'); }
+            else { el.classList.add('disabled'); el.setAttribute('aria-disabled', 'true'); }
+          });
+          emailMsg.textContent = (emailInput.value.trim() && !ready)
+            ? 'That doesn’t look like an email address — double-check it, since our quote reply goes there.'
+            : '';
+        }
         function updateMailLinks() {
+          refreshSendGate();
           var vehicle = resolvedVehicle();
           var glass = glassSelection();
           if (!vehicle || !glass) return;
@@ -1438,6 +1502,7 @@
           resultSummary.textContent = 'To: ' + SHOP_INBOX + '\nSubject: ' + subject + '\n\n' + body;
         }
         nameInput.addEventListener('input', updateMailLinks);
+        emailInput.addEventListener('input', updateMailLinks);
         locationInput.addEventListener('input', updateMailLinks);
         if (insurerInput) insurerInput.addEventListener('input', updateMailLinks);
         form.addEventListener('change', function (e) {
@@ -1454,12 +1519,100 @@
           altMailList.hidden = !open;
           altMailToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
         });
+        // ---------- Page-triggered send (when SEND_ENDPOINT is set) ----------
+        function showSendSuccess(payload, vehicle, glass) {
+          document.getElementById('mailDefault').style.display = 'none';
+          document.getElementById('mailNote').style.display = 'none';
+          result.classList.remove('show');
+          document.getElementById('successEmail').textContent = payload.email;
+          document.getElementById('successSummary').textContent =
+            'Vehicle: ' + vehicle.plain + '\n' +
+            'Glass: ' + glass + '\n' +
+            'VIN: ' + (vehicle.viaVin ? vehicle.vin : 'Not provided') + '\n' +
+            'Name: ' + payload.name + '\n' +
+            'Email: ' + payload.email;
+          sendSuccess.classList.add('show');
+          if (sendSuccess.scrollIntoView) sendSuccess.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        function fallbackToMailto() {
+          updateMailLinks();
+          resultTitle.textContent = 'We couldn’t send that directly';
+          resultText.textContent = 'Your email app is opening instead — everything below is already filled in. Just press send there and we’ll take it from there.';
+          result.classList.add('show');
+          window.location.href = document.getElementById('mailDefault').href;
+        }
+        function directSend() {
+          if (sending) return;
+          var vehicle = resolvedVehicle();
+          var glass = glassSelection();
+          if (!vehicle || !glass) return;
+          if (!emailValid()) { refreshSendGate(); emailInput.focus(); return; }
+          var payload = {
+            vin: vehicle.viaVin ? vehicle.vin : '',
+            glass: glass,
+            name: nameInput.value.trim(),
+            email: emailInput.value.trim(),
+            insurance: insuranceValue(),
+            insurerClaim: insuranceValue() === 'filed' ? (insurerInput ? insurerInput.value.trim() : '') : '',
+            phone: '',
+            location: locationInput.value.trim(),
+            notes: vehicle.viaVin ? '' : vehicle.plain,
+            vehicle: vehicle.display,
+            website: hpInput.value
+          };
+          var btn = document.getElementById('mailDefault');
+          sending = true;
+          btn.textContent = 'Sending…';
+          btn.classList.add('disabled');
+          btn.setAttribute('aria-disabled', 'true');
+          var controller = ('AbortController' in window) ? new AbortController() : null;
+          var timer = controller ? setTimeout(function () { controller.abort(); }, 12000) : null;
+          fetch(SEND_ENDPOINT, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+            signal: controller ? controller.signal : undefined
+          }).then(function (r) {
+            if (timer) { clearTimeout(timer); timer = null; }
+            if (!r || !r.ok) throw new Error('send failed');
+            showSendSuccess(payload, vehicle, glass);
+          }).catch(function () {
+            if (timer) { clearTimeout(timer); timer = null; }
+            fallbackToMailto();
+          }).then(function () {
+            sending = false;
+            btn.textContent = 'Send my request';
+            refreshSendGate();
+          });
+        }
         ['mailDefault', 'mailGmail', 'mailOutlook', 'mailYahoo'].forEach(function (id) {
-          document.getElementById(id).addEventListener('click', function () {
+          document.getElementById(id).addEventListener('click', function (e) {
+            if (!emailValid()) {
+              e.preventDefault();
+              refreshSendGate();
+              emailInput.focus();
+              return;
+            }
+            if (id === 'mailDefault' && directMode) {
+              e.preventDefault();
+              directSend();
+              return;
+            }
             updateMailLinks();
+            resultTitle.textContent = 'Your email app is opening…';
+            resultText.textContent = 'Everything below is already filled in. Just press send there and we’ll take it from there.';
             result.classList.add('show');
           });
         });
+
+        // Direct mode wording: the request leaves from this page, so the
+        // send screen says so. With SEND_ENDPOINT empty nothing changes.
+        if (directMode) {
+          document.getElementById('mailDefault').textContent = 'Send my request';
+          document.getElementById('sendSub').textContent = 'One tap — your request is sent straight from this page, no email app needed. We reply by email to the address below, with your quote as a PDF.';
+          document.getElementById('mailNote').textContent = 'Sent directly from this page. R&R replies to the email address you gave above.';
+        }
+        refreshSendGate();
 
         form.addEventListener('submit', function (e) { e.preventDefault(); });
 
