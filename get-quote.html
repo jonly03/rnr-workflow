@@ -136,7 +136,10 @@
       }
       #vin::placeholder { font-weight: 500; letter-spacing: .04em; }
       .vin-meta { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-      .vin-count { font-size: .82rem; color: var(--muted-2); margin: 6px 0 0; }
+      .vin-count { font-size: .82rem; color: var(--muted-2); margin: 6px 0 0 auto; }
+      .vin-plate-fig { margin: 12px 0 0; flex: 1 1 100%; }
+      .vin-plate-fig svg { width: 100%; height: auto; display: block; }
+      .vin-plate-fig figcaption { text-align: center; margin: 8px 0 0; color: var(--muted); font-size: .92rem; line-height: 1.4; }
 
       .step-actions {
         display: flex; align-items: center; gap: 12px; margin-top: 28px;
@@ -327,8 +330,8 @@
     <main class="wrap">
       <header class="hero">
         <p class="brandline">R&amp;R Finest Auto Glass</p>
-        <h1>How can we service your auto glass?</h1>
-        <p class="subhead">2 Quick Steps &amp; Get Quote in 30 Min</p>
+        <h1>Get Auto Glass Quote in 30 min</h1>
+        <p class="subhead">In 2 quick steps</p>
         <p class="steps-line">1. Scan VIN • 2. Tell us which glass</p>
       </header>
 
@@ -364,7 +367,7 @@
             <button type="button" class="btn btn-outline btn-small" id="stickerBtn" aria-expanded="false"><u>Where’s the sticker?</u></button>
           </div>
           <div class="hint-box" id="stickerHint" hidden>
-            <svg viewBox="0 0 360 188" role="img" aria-label="Side view of a car on the driver’s side. A highlighted marker shows the sticker on the driver’s door jamb, with a zoomed view of the sticker showing its barcode and VIN line. A smaller marker shows the VIN plate at the base of the windshield.">
+            <svg viewBox="0 0 360 188" role="img" aria-label="Side view of a car on the driver’s side. A highlighted marker shows the sticker on the driver’s door jamb, with a zoomed view of the sticker showing its barcode and VIN line.">
               <!-- leader line from door jamb to zoomed sticker -->
               <path d="M158 92 L214 62 L226 62" fill="none" stroke="#7db4ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
               <!-- zoomed sticker callout -->
@@ -415,13 +418,9 @@
                 <!-- jamb marker -->
                 <circle cx="150.5" cy="104" r="15" fill="none" stroke="#bcd8ff" stroke-width="1.6" opacity="0.85"/>
                 <circle cx="150.5" cy="104" r="6.5" fill="#7db4ff" stroke="#eaf3ff" stroke-width="1.6"/>
-                <!-- secondary marker: VIN plate at base of windshield -->
-                <circle cx="88" cy="94" r="10" fill="none" stroke="#bcd8ff" stroke-width="1.3" opacity="0.8"/>
-                <circle cx="88" cy="94" r="4.5" fill="#7db4ff" stroke="#eaf3ff" stroke-width="1.3"/>
-                <rect x="79" y="91.5" width="18" height="5" rx="2" fill="#7db4ff" opacity="0.45"/>
               </g>
             </svg>
-            <p class="sticker-caption">Driver’s door frame — and the plate at the base of the windshield</p>
+            <p class="sticker-caption">Driver’s door frame — where the door latches</p>
           </div>
 
           <!-- Decoded vehicle / Other vehicle radio cards -->
@@ -451,7 +450,42 @@
           <label class="f-label" for="vin">VIN <span class="dim">(17 characters)</span></label>
           <input type="text" id="vin" name="vin" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="17 CHARACTERS — ON THE DOOR JAMB STICKER…" />
           <div class="vin-meta">
-            <p class="helper" style="margin-top:10px;">Your VIN is the fastest way to get your glass right — we decode it as soon as it’s complete.</p>
+            <figure class="vin-plate-fig">
+              <svg viewBox="0 0 360 176" role="img" aria-label="View from outside the car of the base of the windshield on the driver’s side. A small metal plate at the lower corner of the windshield is highlighted, with a zoomed view showing the VIN characters stamped on the plate.">
+                <!-- front of car, seen from outside -->
+                <g>
+                  <!-- roof -->
+                  <polygon points="104,46 120,27 240,27 256,46" fill="#1b2742" stroke="#3b4c74" stroke-width="2" stroke-linejoin="round"/>
+                  <!-- windshield -->
+                  <polygon points="58,122 104,46 256,46 302,122" fill="#2a3a5f" stroke="#3b4c74" stroke-width="2" stroke-linejoin="round"/>
+                  <!-- dashboard seen through the glass -->
+                  <polygon points="63,108 297,108 302,122 58,122" fill="#101a30"/>
+                  <!-- VIN plate at the base of the windshield, driver’s side -->
+                  <rect x="72" y="108" width="42" height="10" rx="2" fill="#7db4ff" stroke="#bcd8ff" stroke-width="1.2"/>
+                  <g fill="#0b1326" opacity="0.55">
+                    <rect x="76" y="111.5" width="8" height="3" rx="1"/>
+                    <rect x="87" y="111.5" width="8" height="3" rx="1"/>
+                    <rect x="98" y="111.5" width="8" height="3" rx="1"/>
+                  </g>
+                  <!-- hood -->
+                  <path d="M14 176 L26 136 Q32 122 62 122 L298 122 Q328 122 334 136 L346 176 Z" fill="#1b2742" stroke="#3b4c74" stroke-width="2" stroke-linejoin="round"/>
+                  <!-- plate marker -->
+                  <circle cx="93" cy="113" r="12" fill="none" stroke="#bcd8ff" stroke-width="1.6" opacity="0.85"/>
+                  <circle cx="93" cy="113" r="4.5" fill="#7db4ff" stroke="#eaf3ff" stroke-width="1.4"/>
+                </g>
+                <!-- leader line from plate to zoomed plate -->
+                <path d="M100 102 L182 58 L206 58" fill="none" stroke="#7db4ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                <!-- zoomed VIN plate callout — drawn last so it sits on top of the car and the full VIN stays legible -->
+                <g>
+                  <rect x="206" y="8" width="146" height="58" rx="9" fill="#0b1326" stroke="#3b4c74" stroke-width="1.6"/>
+                  <rect x="217" y="19" width="124" height="36" rx="4" fill="#dfe6f2"/>
+                  <circle cx="223" cy="37" r="2.2" fill="#94a3b8"/>
+                  <circle cx="335" cy="37" r="2.2" fill="#94a3b8"/>
+                  <text x="279" y="41" text-anchor="middle" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="10" font-weight="700" fill="#1e293b">1HGCM82633A004352</text>
+                </g>
+              </svg>
+              <figcaption>Driver’s side, base of the windshield</figcaption>
+            </figure>
             <p class="vin-count" id="vinCount"></p>
           </div>
           <p class="status-line" id="vinMsg" aria-live="polite"></p>
